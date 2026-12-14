@@ -92,3 +92,5 @@ Production uses Spring's mail sender configured with `SPRING_MAIL_HOST`, `SPRING
 ## Known boundaries
 
 Phase 1 does not include accounting records, platform super-admin, tenant impersonation, custom roles, subscription enforcement, or asynchronous email delivery. The current rate limiter and development mailbox are process-local. Important concurrency and constraint behavior is integration-tested against H2 in MySQL mode; a MySQL/Testcontainers suite remains recommended for CI before production deployment.
+
+Update 2026-12-14: Phase 2 adds accounting setup permissions and records; see `PHASE_2_LEDGER_FOUNDATION.md`. The suite now also runs on a separate local MySQL 8 database without containers. Organization/member lazy loading and invitation-preview locking were corrected with open-in-view disabled in both app and tests. SMTP host/port are configurable. Local DB credentials and a JWT secret of at least 32 bytes are required; checked-in credential/signing fallbacks have been removed. Shared browser refresh coordination also covers initial restoration.

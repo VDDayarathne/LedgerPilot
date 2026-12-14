@@ -1,0 +1,13 @@
+# ADR 0007 — Windows OCR process-tree resource containment
+
+Accepted 2026-12-14 for the remaining local launch-blocker work. No container, runtime dependency, external OCR provider or deployment is added.
+
+Existing byte/page/pixel bounds and a parent subprocess timeout do not impose OS memory/CPU limits or guarantee cleanup of descendant renderers. On this Windows host, wrap each parser invocation in a new unnamed Windows Job Object. Create the child suspended, attach it to the constrained job, then resume its primary thread. Assignment/resume failure kills the suspended child and returns a safe retryable processor failure; there is no unrestricted fallback.
+
+Default policy: 1,536 MiB aggregate committed memory, four active processes, 90 seconds aggregate user CPU, 120 seconds wall time. No breakaway flag is enabled. The job handle is not inherited. Closing it on success, error or timeout terminates remaining descendants, including renderers. Pipe readers retain at most 2 MiB stdout and 64 KiB stderr and abort on overflow. Parser child environment is allowlisted for required Windows/runtime/temp/renderer paths; application signing keys, DB/storage credentials and Python module-path overrides are not inherited.
+
+Use Python standard-library ctypes/subprocess/threading only. Windows 8+ nested-job behavior is required; this local host supports it. Unsupported platforms, denied job creation/assignment and limits that cannot be set fail closed. A future Linux implementation requires a separately tested containment adapter; it must not silently run unrestricted. Backend financial/module contracts and schema do not change. OCR remains advisory and malware scanning still precedes parsing.
+
+This is a resource boundary, **not a security-token, filesystem or network isolation boundary**. The parser still uses the service OS identity and can access resources allowed to that identity. Egress controls and a dedicated restricted identity remain launch requirements. Health reports resource containment separately from identity/network isolation, and the launch gate must preserve those open findings. Do not label the full OS sandbox complete.
+
+Evidence includes real Windows memory/CPU/fanout/output limits, descendant cleanup, failure before child execution, credential-environment exclusion and actual PNG/JPEG/PDF OCR under the limits. Microsoft references: [Job Objects](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects), [basic limit flags](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_basic_limit_information) and [extended limits](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_extended_limit_information).

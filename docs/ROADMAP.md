@@ -21,7 +21,7 @@ Scope: Spring Boot/MySQL/Liquibase baseline, users, sessions, organizations, mem
 
 Acceptance evidence is recorded in `docs/IMPLEMENTATION_PROGRESS.md`: migrations and application context validate; authentication, refresh rotation, tenant isolation, authorization, invitations, ownership safeguards, and audit integration tests pass; frontend lint and production build pass.
 
-## Application Phase 2 — Account setup and ledger foundation (`PLANNED`)
+## Application Phase 2 — Account setup and ledger foundation (`DONE`)
 
 Dependencies: Application Phase 1.
 
@@ -29,7 +29,9 @@ Scope: chart of accounts, accounting periods, tax/account mappings, deterministi
 
 Acceptance criteria: account and period migrations validate on MySQL; all records are tenant-scoped; money uses decimal arithmetic; closed-period and account-status rules are tested; authorization and cross-tenant tests pass.
 
-## Application Phase 3 — Document intake and AI extraction (`PLANNED`)
+Completed 2026-12-14. Changeset 002 and the accounting module implement accounts, periods, tax mappings, exact money, live setup metrics, and the responsive themed setup UI. All 13 tests pass on H2 and MySQL 8.0.44. Browser verification covered session restoration, account creation/editing/search, tax creation, audited period close/reopen, organization listing/settings/member loading, light/dark themes, and 390px/1440px layouts. The final mobile document width equals the available width (375px with a 390px viewport and scrollbar); table and navigation overflow stay inside their regions. A fresh result tab had no warning/error console entries. See `IMPLEMENTATION_PROGRESS.md`, `PHASE_2_LEDGER_FOUNDATION.md`, ADR 0001, and `testing/README.md`.
+
+## Application Phase 3 — Document intake and local OCR (`DONE`)
 
 Dependencies: Application Phases 1–2.
 
@@ -37,7 +39,9 @@ Scope: private storage abstraction, safe upload, document/job model, outbox work
 
 Acceptance criteria: supported documents process asynchronously; unsafe/oversized uploads fail safely; retries are idempotent; evidence/confidence are visible; outages allow retry/manual entry; contract and tenant tests pass.
 
-## Application Phase 4 — Expenses and approvals (`PLANNED`)
+Completed for the local workflow on 2026-12-14. Changeset 003 adds encrypted-original metadata, durable lease-fenced jobs, immutable extraction versions, and reviewed snapshots. H2/MySQL backend suites pass (27 tests); the local Python suite passes (15 tests), including real PNG/JPEG/PDF OCR. Browser verification covered upload, quarantine-to-clean processing, PDF/image evidence, safe original download with matching SHA-256, image preview, field correction, duplicate acknowledgement, saved review, mobile/desktop layout, and both themes. OCR remains advisory, and no expense/journal is created. ADR 0002 and `PHASE_3_DOCUMENTS_OCR.md` define limits. Broad OCR accuracy, OS sandboxing, retention/key recovery, and other production gates remain Phase 7 work; no commercial-readiness claim is made.
+
+## Application Phase 4 — Expenses and approvals (`DONE`)
 
 Dependencies: Application Phases 1–3.
 
@@ -45,7 +49,9 @@ Scope: expense lifecycle, line items, policy validation, versioned approval work
 
 Acceptance criteria: state transitions and permissions are enforced; material edits invalidate approvals; self-approval policy is enforced; concurrent and cross-tenant tests pass; audit history is complete.
 
-## Application Phase 5 — Accounting and posting (`PLANNED`)
+Completed locally 2026-12-14. Changeset 004, reviewed-source expenses, exact line allocations, categories/departments/project labels, immutable conditional policy revisions, sequential/parallel quorum, controlled delegation, private notifications/reminders, and full attempt/event snapshots are implemented. Forty backend tests pass on H2 and MySQL (13 expense journeys, including concurrent votes and duplicate submissions); frontend lint/build and 15 OCR tests pass. Browser verification completed PDF-to-draft-to-submission, information request/edit/resubmission, independent approver/accountant decisions, policy revision without historical changes, notification reads, source traceability, and mobile/desktop themes. See `PHASE_4_EXPENSES_APPROVALS.md`, ADR 0003, and the progress record. Approval creates no posting/payment. Production and expanded backlog remain later phases.
+
+## Application Phase 5 — Accounting and posting (`DONE`)
 
 Dependencies: Application Phases 2 and 4.
 
@@ -53,7 +59,9 @@ Scope: chart of accounts, periods, tax mappings, balanced draft generation, acco
 
 Acceptance criteria: all journals balance deterministically; duplicate posting is impossible; closed-period and account rules hold; posted records are immutable; reversal, rounding, concurrency, and authorization tests pass.
 
-## Application Phase 6 — Bank import and reconciliation (`PLANNED`)
+Completed locally 2026-12-14. Changeset 005 and the `postings` capability implement approved-source balanced drafts, explicit accountant review/posting, immutable tenant numbering and posted content, full reversals, explicit replacement generations, history/audit and durable pending outbox, trial balance and safe CSV. Fifty-three backend tests pass on H2 and MySQL (13 journal journeys including concurrent posting/reversal/period closure and tamper/rounding controls); frontend checks and 15 OCR tests pass. Browser verification posted JN-000001, its full reversal JN-000002 and replacement JN-000003, verified date-scoped zero/net trial balance, and parsed the downloaded CSV with exact totals. Both themes/mobile/desktop were inspected. See `PHASE_5_JOURNALS_POSTING.md`, ADR 0004 and the progress record. FX conversion, expanded/statutory statements, partial adjustments, outbox delivery and production acceptance remain explicit later scope. No money or payment service was used.
+
+## Application Phase 6 — Bank import and reconciliation (`DONE`)
 
 Dependencies: Application Phase 5.
 
@@ -61,13 +69,31 @@ Scope: bank accounts, CSV import, duplicate detection, candidate matching, parti
 
 Acceptance criteria: re-import is idempotent; suggestions never auto-confirm; matched amounts balance; history survives unmatching; tenant and malformed-file tests pass.
 
-## Application Phase 7 — Production readiness and deployment (`PLANNED`)
+Completed locally 2026-12-14. Changeset 006 and the reconciliation capability implement virtual bank records, encrypted canonical CSV previews, exact/possible/conflicting duplicate review, explicit partial/multi-item matches against posted bank lines, unmatching with preserved history and exact reports/CSV. All 73 backend tests pass on H2 and MySQL, including 17 bank journeys and three parser tests; frontend checks and 15 OCR tests pass. Browser acceptance verified import, exact duplicate skip, individual possible-duplicate acknowledgement, conflict blocking, partial match/unmatch/full rematch, eligible posted lines, history and downloaded CSV. Final synthetic totals are 241.00 outgoing, 118.00 matched and 123.00 unmatched. Both themes/mobile/desktop were inspected. See `PHASE_6_BANK_RECONCILIATION.md`, ADR 0005 and the progress record. No funds, bank connection or paid service was used. Provider mapping, FX, balance certification and production gates remain deferred.
+
+## Application Phase 7 — Local production readiness (`DONE`)
 
 Dependencies: Application Phases 1–6.
 
-Scope: performance/accessibility work, monitoring, alerting, backups, restore drill, retention/deletion, threat model, penetration remediation, CI/CD, and only now container/deployment infrastructure.
+Scope under the user's local-only instruction: security hardening/MFA, dependency remediation, basic performance/accessibility review, local monitoring/alert exits, encrypted backups and isolated restore, threat model, retention/deletion/incident procedures and repeatable local release checks. ADR 0006 separates this from deployment acceptance.
+
+Completed locally 2026-12-14. All 81 backend tests pass on H2 and MySQL; frontend lint/build, 15 OCR tests, ten backup safety checks and configured-secret checks pass. Current npm audit reports zero vulnerabilities and OSV reports zero affected packages among 148 Maven/Python entries. Migrations 007/008 applied successfully to the existing app schema. Encrypted SQL/object restore passed in 10.9 seconds with canonical dump/object hashes, revoked sessions and live decrypted-source/financial-history checks. A clone signing-key rotation rejected the old token and passed fresh login/recovery checks. Twenty healthy samples gave backend readiness p95 24.5 ms; the stopped-service drill produced failing alerts. Production-build browser checks passed session restoration, labeled MFA inputs/keyboard focus, both themes, 390px/1440px layouts and banking totals under CSP, with empty warning/error logs. See `PHASE_7_LOCAL_READINESS.md`, `operations/LOCAL_RUNBOOK.md`, `security/THREAT_MODEL.md` and progress evidence. No money was spent, and no hosted job/deployment was activated.
+
+## Application Phase 7 — Launch and deployment acceptance (`PLANNED`, deferred)
+
+Local blocker follow-up is **IN PROGRESS — Windows administrator action required**. JSON request limits and explicit live network verification are implemented/tested; 86 backend tests pass on H2/MySQL, and 15 MySQL configuration/listener safety checks pass. Both MySQL ports still bind wildcard because the current token cannot edit/restart the installed service. The reviewed candidate passes the real server parser, but actual apply/post-restart proof are pending. See `LOCAL_LAUNCH_BLOCKERS.md` and `operations/MYSQL_NETWORK_HARDENING.md`. Do not mark this local gate DONE or infer deployment approval.
+
+Continuation: the reported fix was clarified as MySQL-root access; fresh live verification remains wildcard, and the backend was restarted successfully. PowerShell launcher/runtime diagnostics now make the required Windows action explicit. Windows parser resource containment, output bounds, child cleanup and credential-environment exclusion are implemented and pass 30 Python tests plus live signed OCR calls. Identity/egress isolation remain unimplemented and are explicit failing launch findings. No full OS-sandbox or launch-completion claim is made. See ADR 0007 and `operations/OCR_CONTAINMENT.md`.
+
+Dependencies: local Phases 1–7 and explicit future launch scope.
+
+Scope: target-infrastructure load/accessibility/security acceptance, OS sandbox and DB network administration, independent off-device backup/key custody, jurisdiction/hold-aware retention approval, real TLS/SMTP/secret management, hosted CI/CD and deployment. Paid hosting/deployment remain deferred by the user; no container or remote compute is activated.
 
 Acceptance criteria: service-level targets are defined and observed; backup restore and incident drills pass; security baseline in `SECURITY.md` is satisfied; migrations and rollback procedure are rehearsed; production deployment is documented and approved.
+
+## Expanded post-MVP backlog and spending boundary
+
+The master prompt also requests supplier/customer invoicing, vendors/customers, departments/projects, recurring transactions, budgets, expanded statements/exports, a tenant-safe assistant, and subscriptions/PayHere. These are tracked as later scope rather than silently expanding completed MVP phases. No live payment integration, paid LLM/OCR, paid hosting/storage, purchase, or public deployment is authorized during this zero-spend execution. Free local implementation remains possible; payment activation and paid dependencies stay deferred.
 
 ## Change control
 

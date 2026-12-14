@@ -9,7 +9,11 @@ import java.util.*;
 
 public interface InvitationRepository extends JpaRepository<Invitation, String> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @EntityGraph(attributePaths = "tenant")
     Optional<Invitation> findByTokenHash(String hash);
+
+    @EntityGraph(attributePaths = "tenant")
+    Optional<Invitation> findPreviewByTokenHash(String hash);
 
     Optional<Invitation> findByIdAndTenantId(String id, String tenantId);
 

@@ -28,24 +28,24 @@ public class AuthController {
         limiter = l;
     }
 
-    public record RegisterRequest(@Email @NotBlank String email, @Size(min = 12, max = 100) String password,
+    public record RegisterRequest(@Email @NotBlank String email, @NotBlank @Size(min = 12, max = 72) String password,
                                   @NotBlank @Size(max = 120) String displayName) {
     }
 
-    public record LoginRequest(@Email @NotBlank String email, @NotBlank String password, String tenantId) {
+    public record LoginRequest(@Email @NotBlank String email, @NotBlank @Size(max=100) String password, String tenantId, @Size(max=100) String secondFactor) {
     }
 
     public record TokenRequest(@NotBlank String token) {
     }
 
-    public record ResetRequest(@NotBlank String token, @Size(min = 12, max = 100) String password) {
+    public record ResetRequest(@NotBlank String token, @NotBlank @Size(min = 12, max = 72) String password, @Size(max=100) String secondFactor) {
     }
 
     public record EmailRequest(@Email @NotBlank String email) {
     }
 
     public record ChangePasswordRequest(@NotBlank String currentPassword,
-                                        @Size(min = 12, max = 100) String newPassword) {
+                                        @NotBlank @Size(min = 12, max = 72) String newPassword, @Size(max=100) String secondFactor) {
     }
 
     public record ProfileRequest(@NotBlank @Size(max = 120) String displayName) {
@@ -77,7 +77,8 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<SessionView> login(@Valid @RequestBody LoginRequest r, HttpServletRequest q, HttpServletResponse s) {
         limit(q, "login", 10);
-        return session(auth.login(r.email(), r.password(), r.tenantId()), s, true);
+        limiter.check("login-account:" + r.email().trim().toLowerCase(java.util.Locale.ROOT),10,Duration.ofMinutes(1));
+        return session(auth.login(r.email(), r.password(), r.tenantId(), r.secondFactor()), s, true);
     }
 
     @PostMapping("/refresh")
@@ -112,13 +113,13 @@ public class AuthController {
     @PostMapping("/reset-password")
     public Message reset(@Valid @RequestBody ResetRequest r, HttpServletRequest q) {
         limit(q, "reset", 10);
-        auth.reset(r.token(), r.password());
+        auth.reset(r.token(), r.password(), r.secondFactor());
         return new Message("Password reset. Sign in again on all devices.");
     }
 
     @PostMapping("/change-password")
     public ResponseEntity<Void> change(@Valid @RequestBody ChangePasswordRequest r, HttpServletResponse s) {
-        auth.change(current.id(), r.currentPassword(), r.newPassword());
+        auth.change(current.id(), r.currentPassword(), r.newPassword(), r.secondFactor());
         clearCookies(s);
         return ResponseEntity.noContent().build();
     }

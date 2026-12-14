@@ -1,0 +1,14 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-ledger-foundation
+      author: codex
+      changes:
+        - sql:
+            splitStatements: true
+            sql: |
+              CREATE TABLE ledger_accounts (id CHAR(36) NOT NULL PRIMARY KEY, tenant_id CHAR(36) NOT NULL, code VARCHAR(20) NOT NULL, name VARCHAR(160) NOT NULL, type VARCHAR(20) NOT NULL, active BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMP(6) NOT NULL, updated_at TIMESTAMP(6) NOT NULL, version BIGINT NOT NULL DEFAULT 0, CONSTRAINT fk_account_tenant FOREIGN KEY (tenant_id) REFERENCES tenants(id), CONSTRAINT uk_account_code UNIQUE (tenant_id, code), CONSTRAINT uk_account_tenant_id UNIQUE (tenant_id, id), CONSTRAINT ck_account_type CHECK (type IN ('ASSET','LIABILITY','EQUITY','INCOME','EXPENSE')));
+              CREATE INDEX idx_account_tenant_active ON ledger_accounts(tenant_id, active, code);
+              CREATE TABLE accounting_periods (id CHAR(36) NOT NULL PRIMARY KEY, tenant_id CHAR(36) NOT NULL, name VARCHAR(100) NOT NULL, start_date DATE NOT NULL, end_date DATE NOT NULL, closed BOOLEAN NOT NULL DEFAULT FALSE, created_at TIMESTAMP(6) NOT NULL, updated_at TIMESTAMP(6) NOT NULL, version BIGINT NOT NULL DEFAULT 0, CONSTRAINT fk_period_tenant FOREIGN KEY (tenant_id) REFERENCES tenants(id), CONSTRAINT uk_period_start UNIQUE (tenant_id, start_date), CONSTRAINT ck_period_dates CHECK (end_date >= start_date));
+              CREATE INDEX idx_period_tenant_dates ON accounting_periods(tenant_id, start_date, end_date);
+              CREATE TABLE tax_codes (id CHAR(36) NOT NULL PRIMARY KEY, tenant_id CHAR(36) NOT NULL, code VARCHAR(20) NOT NULL, name VARCHAR(160) NOT NULL, rate DECIMAL(7,4) NOT NULL, account_id CHAR(36) NOT NULL, recoverable BOOLEAN NOT NULL, active BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMP(6) NOT NULL, updated_at TIMESTAMP(6) NOT NULL, version BIGINT NOT NULL DEFAULT 0, CONSTRAINT fk_tax_tenant FOREIGN KEY (tenant_id) REFERENCES tenants(id), CONSTRAINT fk_tax_account FOREIGN KEY (tenant_id, account_id) REFERENCES ledger_accounts(tenant_id, id), CONSTRAINT uk_tax_code UNIQUE (tenant_id, code), CONSTRAINT ck_tax_rate CHECK (rate >= 0 AND rate <= 100));
+              CREATE INDEX idx_tax_tenant_active ON tax_codes(tenant_id, active);

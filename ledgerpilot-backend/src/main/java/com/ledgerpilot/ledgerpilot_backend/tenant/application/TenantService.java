@@ -64,6 +64,14 @@ public class TenantService {
         return access.require(Permission.TENANT_READ).getTenant();
     }
 
+    /** Serialize tenant configuration changes; the caller's transaction must own the lock. */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public TenantAccessService.Context lockForOperation(Permission permission) {
+        var context = access.context(permission);
+        tenants.lockById(context.tenantId()).orElseThrow();
+        return context;
+    }
+
     @Transactional
     public Tenant update(String name, String country, short fiscalMonth) {
         Membership actor = access.require(Permission.TENANT_UPDATE);
@@ -117,7 +125,7 @@ public class TenantService {
 
     @Transactional(readOnly = true)
     public Invitation preview(String raw) {
-        Invitation i = invitations.findByTokenHash(tokens.hash(raw)).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "INVALID_INVITATION", "Invitation is invalid or expired."));
+        Invitation i = invitations.findPreviewByTokenHash(tokens.hash(raw)).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "INVALID_INVITATION", "Invitation is invalid or expired."));
         if (i.getStatus() != InvitationStatus.PENDING || !i.getExpiresAt().isAfter(Instant.now()))
             throw new ApiException(HttpStatus.GONE, "INVALID_INVITATION", "Invitation is invalid or expired.");
         return i;
@@ -172,7 +180,7 @@ public class TenantService {
         Membership lockedActor = memberships.lockByTenantAndUser(tid, current.id()).orElseThrow();
         if (lockedActor.getRole() != Role.OWNER)
             throw new ApiException(HttpStatus.FORBIDDEN, "PERMISSION_DENIED", "Only the current owner can transfer ownership.");
-        Membership target = memberships.findById(targetId).filter(m -> m.getTenant().getId().equals(tid) && m.getStatus() == MembershipStatus.ACTIVE).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Member not found."));
+        Membership target = memberships.findByTenantIdAndId(tid, targetId).filter(m -> m.getStatus() == MembershipStatus.ACTIVE).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Member not found."));
         if (target.getId().equals(actor.getId()))
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_OWNER_TRANSFER", "Choose another active member.");
         target.setRole(Role.OWNER);
@@ -181,7 +189,7 @@ public class TenantService {
     }
 
     private Membership memberInTenant(String id, String tid) {
-        return memberships.findById(id).filter(m -> m.getTenant().getId().equals(tid)).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Member not found."));
+        return memberships.findByTenantIdAndId(tid, id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Member not found."));
     }
 
     private void assertAssignable(Membership actor, Role role) {

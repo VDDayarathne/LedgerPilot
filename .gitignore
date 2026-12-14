@@ -7,6 +7,7 @@
 
 # Repository-local tooling
 /.gradle-codex/
+/scripts/powershell-runtime.local
 .idea/
 .vscode/
 *.swp
@@ -36,6 +37,11 @@
 **/tmp/
 **/uploads/
 *.log
+**/backups/
+**/recovery/
+**/ops-artifacts/
+*.lpbackup
+*.p12
 
 # Operating systems
 .DS_Store

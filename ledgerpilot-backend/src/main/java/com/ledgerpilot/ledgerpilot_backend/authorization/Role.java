@@ -7,10 +7,18 @@ public enum Role {
 
     public Set<Permission> permissions() {
         return switch (this) {
-            case OWNER -> EnumSet.allOf(Permission.class);
+            case OWNER -> {var permissions=EnumSet.allOf(Permission.class);permissions.remove(Permission.JOURNAL_POST);permissions.remove(Permission.RECONCILE);yield permissions;}
             case ADMIN -> EnumSet.of(Permission.TENANT_READ, Permission.TENANT_UPDATE, Permission.MEMBER_READ,
                     Permission.MEMBER_INVITE, Permission.MEMBER_MANAGE, Permission.AUDIT_READ);
-            case ACCOUNTANT, APPROVER, EMPLOYEE, VIEWER -> EnumSet.of(Permission.TENANT_READ, Permission.MEMBER_READ);
+            case ACCOUNTANT -> EnumSet.of(Permission.TENANT_READ, Permission.MEMBER_READ, Permission.LEDGER_READ, Permission.LEDGER_MANAGE,
+                    Permission.DOCUMENT_READ, Permission.DOCUMENT_UPLOAD, Permission.DOCUMENT_REVIEW, Permission.DOCUMENT_READ_ALL, Permission.DOCUMENT_REVIEW_ALL,
+                    Permission.EXPENSE_READ, Permission.EXPENSE_READ_ALL, Permission.EXPENSE_CREATE, Permission.EXPENSE_APPROVE, Permission.EXPENSE_CONFIGURE,
+                    Permission.JOURNAL_READ, Permission.JOURNAL_MANAGE, Permission.JOURNAL_POST, Permission.BANK_READ, Permission.BANK_MANAGE, Permission.RECONCILE);
+            case VIEWER -> EnumSet.of(Permission.TENANT_READ, Permission.MEMBER_READ, Permission.LEDGER_READ, Permission.DOCUMENT_READ, Permission.DOCUMENT_READ_ALL, Permission.EXPENSE_READ, Permission.EXPENSE_READ_ALL, Permission.JOURNAL_READ, Permission.BANK_READ);
+            case APPROVER -> EnumSet.of(Permission.TENANT_READ, Permission.MEMBER_READ, Permission.DOCUMENT_READ, Permission.DOCUMENT_READ_ALL,
+                    Permission.DOCUMENT_UPLOAD, Permission.DOCUMENT_REVIEW, Permission.DOCUMENT_REVIEW_ALL,
+                    Permission.EXPENSE_READ, Permission.EXPENSE_READ_ALL, Permission.EXPENSE_CREATE, Permission.EXPENSE_APPROVE);
+            case EMPLOYEE -> EnumSet.of(Permission.TENANT_READ, Permission.MEMBER_READ, Permission.DOCUMENT_READ, Permission.DOCUMENT_UPLOAD, Permission.DOCUMENT_REVIEW, Permission.EXPENSE_READ, Permission.EXPENSE_CREATE);
         };
     }
 }

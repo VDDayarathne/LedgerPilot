@@ -7,7 +7,7 @@ LedgerPilot is a production-oriented, multi-tenant business expense and accounti
 ```text
 ledgerpilot-backend/     Spring Boot modular-monolith API and business logic
 ledgerpilot-frontend/    React, TypeScript, and Vite web client
-ledgerpilot-ai-service/  Reserved boundary for the future FastAPI extraction service
+ledgerpilot-ai-service/  Free local FastAPI safety/OCR service with CPU models
 docs/                    Product, architecture, domain, API, and progress records
 scripts/                 Repository-wide automation
 tests/                   Future cross-application and end-to-end tests
@@ -22,6 +22,69 @@ Read [AGENTS.md](AGENTS.md) before making changes. It defines the required docum
 
 Backend requirements and commands are in [ledgerpilot-backend/README.md](ledgerpilot-backend/README.md). Frontend requirements and commands are in [ledgerpilot-frontend/README.md](ledgerpilot-frontend/README.md).
 
+Expense management and configurable approval workflows are available locally at [the expense workspace](http://127.0.0.1:5173/app/expenses). [Phase 4](docs/PHASE_4_EXPENSES_APPROVALS.md) covers reviewed-source drafts, exact allocations, conditional policy revisions, ordered/parallel stages, delegation, notifications, and preserved audit history. Approval remains separate from posting/payment. No paid services are required.
+
+[Journals & posting](http://127.0.0.1:5173/app/journals) provides approved-source balanced drafts, accountant review/posting, immutable numbered entries, full reversals/replacements, posted trial balance and CSV. [Phase 5](docs/PHASE_5_JOURNALS_POSTING.md) records its rules and verification. [Banking & reconciliation](http://127.0.0.1:5173/app/banking) adds encrypted CSV import, reviewed duplicate detection, explicit partial/multi-item matching against posted bank lines, unmatching/history and safe CSV reports. [Phase 6](docs/PHASE_6_BANK_RECONCILIATION.md) records migration 006, contracts, permissions, verification and limits. No payment or paid dependency is involved.
+
+## Local development on Windows
+
+Requirements: Java 21 JDK, a Node version supported by Vite 8, npm, MySQL 8, Python 3.11/3.12, Poppler, and a working local scanner (existing Microsoft Defender on Windows; ClamAV elsewhere). No Docker or paid service is needed. Create a development database named `ledgerpilot`. Copy `ledgerpilot-backend/.env.example` to the ignored `.env` in that same folder and configure local DB credentials/port, a random JWT secret, an independent OCR shared secret, and a base64-encoded 32-byte `DOCUMENT_STORAGE_KEY`. This machine's MySQL uses port 3308. Preserve the storage key with backups; originals cannot be decrypted without it. Do not point development at production data.
+
+Install the OCR service into its ignored virtual environment once:
+
+```powershell
+python -m venv ledgerpilot-ai-service/.venv
+ledgerpilot-ai-service/.venv/Scripts/python.exe -m pip install -r ledgerpilot-ai-service/requirements.lock.txt
+```
+
+The lock file pins the verified runtime/test dependencies, including bundled CPU OCR models. Start in three terminals from the repository root:
+
+```powershell
+.\scripts\start-ocr.ps1
+.\scripts\start-backend.ps1 -UseCachedGradle
+.\scripts\start-frontend.ps1
+```
+
+Open [LedgerPilot locally](http://127.0.0.1:5173). The API is at `http://127.0.0.1:8080/api/v1`; health is `/actuator/health`. Local OCR listens at `http://127.0.0.1:8000`. The backend script uses the development-only mailbox, so SMTP and external email are unnecessary. Development accepts both localhost and 127.0.0.1 on port 5173; production still requires explicit origins.
+
+`-UseCachedGradle` explicitly uses installed Gradle 9.2.1, verified on this machine. Omit it to use the repository's pinned 9.7.1 wrapper when its distribution is available. The script selects JDK 21 without modifying the system's default Java installation.
+
+Optional repeatable local demo:
+
+```powershell
+.\scripts\seed-demo.ps1
+```
+
+It creates or reuses a local-only `LedgerPilot Demo Studio` organization, six starter accounts, and a December 2026 period. Demo sign-in: `local-review@ledgerpilot.example.test` / `Local review only! 2026`. These intentionally public test credentials must never be used for real data or deployment. Browser verification also created a travel account and an explicitly illustrative tax code in this demo organization. No official tax rates are seeded.
+
+To create your own identity, register in the UI and inspect `GET /api/v1/dev/mailbox?email=...` for the verification token. This mailbox is confined to dev/test profiles. Production mail configuration is separate.
+
+## Verification
+
+```powershell
+.\scripts\verify.ps1 -UseCachedGradle
+```
+
+This runs backend tests with H2, frontend lint/TypeScript/production build, Python OCR/safety tests (including actual PNG/JPEG/PDF recognition), and Python dependency checks. See [testing instructions](docs/testing/README.md) for the isolated MySQL test run. Core coverage includes tenant isolation, ownership, worker leases, review controls, safe files, exact money, periods, sessions, and invitation workflows.
+
 ## Current status
 
-Authentication, session security, shared-schema tenancy, fixed role authorization, invitations, ownership transfer, and audit foundations are implemented. See [docs/IMPLEMENTATION_PROGRESS.md](docs/IMPLEMENTATION_PROGRESS.md) for verified behavior and [docs/ROADMAP.md](docs/ROADMAP.md) for planned work.
+Implemented: identity/session security, organizations and memberships, invitations, fixed authorization, audit foundation, chart of accounts, accounting periods, tax mappings, exact money calculations, private document uploads, durable processing jobs, free local OCR, evidence and human document review, and a themed responsive client. See [implementation progress](docs/IMPLEMENTATION_PROGRESS.md) and [roadmap](docs/ROADMAP.md) for verification and pending acceptance work.
+
+Expenses/approvals, base-currency journals/posting, trial balance, bank CSV imports and reconciliation are also implemented locally. The complete SaaS vision is still in development: production acceptance, expanded/statutory statements, budgets, invoice business workflows, assistant, subscriptions and PayHere remain pending. Document OCR recognizes invoice candidates; it is not an accounts-payable/receivable module. No public deployment or paid integration is configured.
+
+## Documentation
+
+- [Project analysis](docs/PROJECT_ANALYSIS.md), [product requirements](docs/PRODUCT_REQUIREMENTS.md), and [implementation roadmap](docs/IMPLEMENTATION_ROADMAP.md)
+- [System architecture](docs/SYSTEM_ARCHITECTURE.md), [database design](docs/DATABASE_DESIGN.md), and [technical decisions](docs/TECHNICAL_DECISIONS.md)
+- [Business rules](docs/BUSINESS_RULES.md), [security](docs/security/SECURITY.md), and [brand guidelines](docs/BRAND_GUIDELINES.md)
+- [Ledger API and workflow](docs/PHASE_2_LEDGER_FOUNDATION.md), [identity API](docs/PHASE_1_AUTH_TENANCY.md)
+- [Document inbox, local OCR, review, and safeguards](docs/PHASE_3_DOCUMENTS_OCR.md)
+
+## Deployment boundary
+
+The remaining [local launch blocker register](docs/LOCAL_LAUNCH_BLOCKERS.md) is explicit: MySQL's classic/X listeners remain wildcard until a Windows administrator applies the [reviewed fix](docs/operations/MYSQL_NETWORK_HARDENING.md). The current agent token is denied that access. `scripts/launch-check.ps1` includes the live network gate and currently fails; passing application tests do not clear it. JSON request bounds are now enforced before parsing, with 86 backend tests passing on H2/MySQL. No hosting or deployment is activated.
+
+Phase 7 local security/operations are implemented: encrypted TOTP and recovery codes, immediate session revocation, fail-closed production configuration, patched dependencies, encrypted backup/isolated recovery, local monitoring and release checks. See [Phase 7](docs/PHASE_7_LOCAL_READINESS.md), [local runbook](docs/operations/LOCAL_RUNBOOK.md), and [threat model](docs/security/THREAT_MODEL.md). Run `scripts/release-check.ps1 -UseCachedGradle` for the repeatable local gate; stop the backend before forced builds and consistent backups. Backup archives/keys and recovery artifacts are ignored and owner-restricted. Preserve a separate secure copy of the backup key; no off-device copy or scheduled job is created.
+
+Use HTTPS, externally supplied credentials/JWT secrets, secure cookies, explicit CORS, real SMTP, backups, MFA, security review, and the production acceptance checklist before deploying. The development mailbox and demo identity are not production features. Paid services, purchases, merchant onboarding, and public deployment are deferred under the current zero-spend instruction.

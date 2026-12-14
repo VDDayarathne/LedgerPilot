@@ -12,6 +12,10 @@
 
 ## Core entities
 
+Implemented Phase 3 tables are `documents`, `extraction_jobs`, `extraction_results`, and `document_reviews` in changeset 003. Jobs serve as the initial transactional outbox. Candidate/evidence JSON and reviewed snapshots are preserved with tenant-scoped references; original bytes are AES-GCM encrypted in local storage. See `../PHASE_3_DOCUMENTS_OCR.md` for actual fields, limits, states, and remaining production controls. Later conceptual business entities below remain planned.
+
+Implemented Phase 2 physical tables are `ledger_accounts`, `accounting_periods`, and `tax_codes`, as defined in changeset 002. Accounts have immutable code/type and an active flag; periods preserve their inclusive date range and support audited closure; tax codes store a decimal percentage and a composite same-tenant account reference. The journal entities below remain conceptual. See `../DATABASE_DESIGN.md` for physical constraints and locking rules.
+
 ### Identity and tenancy
 
 - `user_account`: identity, normalized email, status, timestamps.
@@ -66,6 +70,14 @@ Database checks require debit and credit to be non-negative and exactly one to b
 - Foreign keys between tenant-owned entities must also be verified as same-tenant in application logic; use composite constraints where practical.
 
 ## Migration rules
+
+Phase 7 append-only changeset 007 adds global identity-owned `mfa_credentials` (encrypted user-bound TOTP seed, enabled/enrollment expiry, last used step, hashed one-use recovery codes, optimistic version) and a default-false `refresh_sessions.mfa_verified` flag. Changeset 008 is the MySQL-only forward boolean width correction required by Hibernate/JDBC validation. User locks serialize factor consumption and login/password changes; financial schemas/content remain unchanged. Enabling/disabling MFA revokes sessions. Full encrypted SQL plus private-object backups and separately held backup keys are verified in an isolated test schema; recovery revokes restored sessions and rolls migrations forward. See ADR 0006 and the operations runbook. Previously applied migrations are not edited.
+
+Phase 6 changeset `006-bank-reconciliation` adds six tables (`bank_accounts`, `bank_imports`, `bank_transactions`, `reconciliation_groups`, `match_allocations`, `reconciliation_events`) and a same-tenant journal-line key. Raw CSV is AES-GCM encrypted in a bounded LONGBLOB; normalized/source metadata are immutable. File hash, case-sensitive external-ID hash, actor/request keys and allocation-pair uniqueness protect replay/duplicates. Composite tenant/bank foreign keys protect import/transaction/group relationships; ledger lines remain in the postings module and are read through an application port. Active group allocations derive matched/remaining states without mutating sources. Tenant-first READ_COMMITTED locks plus bank/group versions protect capacity against concurrent imports/confirmation/unmatching. See ADR 0005 and the Phase 6 report. No prior migration or financial record is deleted.
+
+Phase 5 changeset `005-journal-posting` adds `journals`, `journal_lines`, `journal_sequences`, `journal_events`, `journal_outbox` and a composite tax key. Journals retain approved expense/run references, source JSON, mappings, kind/generation, reversal/replacement links, version, and permanent posted number/actor/time. Lines have exact one-sided debit/credit checks and same-tenant account/journal keys. Source generation, reversal, number and outbox event keys are unique. Journal commands share the existing tenant configuration lock to serialize posting with period/account changes. Posted content is immutable through application APIs; corrections append reversals and explicit replacement generations. Outbox records commit with posting and stay pending until a later consumer exists. See ADR 0004 and the Phase 5 report.
+
+Phase 4 changeset `004-expense-approvals` adds nine tenant-owned configuration, expense, workflow, vote, history, and notification tables plus the reviewed-source composite key. [The Phase 4 report](../PHASE_4_EXPENSES_APPROVALS.md) and ADR 0003 define constraints and bounds. Expense lines are bounded JSON value objects with validated decimal sums inside the aggregate; indexed relational totals and dimensions support the workspace. Tenant-first command locks and aggregate versions serialize competing submissions/decisions. Source document uniqueness, tenant composite foreign keys, distinct slot/actor vote constraints, and notification dedupe keys provide database safeguards. Old runs and events are retained on edits/resubmission. Shared exact currency arithmetic lives in `common.domain.Money`.
 
 - Changesets are append-only, uniquely identified, and safe for an existing populated database.
 - Add non-null columns through staged backfill when needed.

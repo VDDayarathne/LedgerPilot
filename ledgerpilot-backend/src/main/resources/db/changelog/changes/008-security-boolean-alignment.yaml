@@ -1,0 +1,10 @@
+databaseChangeLog:
+  - changeSet:
+      id: 008-security-boolean-alignment
+      author: codex
+      dbms: mysql
+      changes:
+        - sql:
+            sql: |
+              ALTER TABLE mfa_credentials MODIFY COLUMN enabled BOOLEAN NOT NULL;
+              ALTER TABLE refresh_sessions MODIFY COLUMN mfa_verified BOOLEAN NOT NULL DEFAULT FALSE;

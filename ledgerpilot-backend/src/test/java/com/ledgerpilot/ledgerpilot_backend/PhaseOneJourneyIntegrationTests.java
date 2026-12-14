@@ -41,6 +41,8 @@ class PhaseOneJourneyIntegrationTests {
                 .andExpect(status().isCreated()).andReturn();
         String tenantId=JsonPath.read(created.getResponse().getContentAsString(),"$.id");
         String ownerTenantToken=select(ownerLogin.access(),tenantId);
+        mvc.perform(get("/api/v1/organizations").header("Authorization", "Bearer " + ownerTenantToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].name").value("Isolation Test Ltd"));
 
         MvcResult rotated=mvc.perform(post("/api/v1/auth/refresh").cookie(ownerLogin.refresh(),ownerLogin.xsrf()).header("X-CSRF-TOKEN",ownerLogin.xsrf().getValue()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.accessToken").isString()).andReturn();
@@ -50,12 +52,15 @@ class PhaseOneJourneyIntegrationTests {
         mvc.perform(post("/api/v1/auth/refresh").cookie(rotatedRefresh,rotatedXsrf).header("X-CSRF-TOKEN",rotatedXsrf.getValue()))
                 .andExpect(status().isUnauthorized());
 
+        ownerLogin=login(owner); ownerTenantToken=select(ownerLogin.access(),tenantId);
         registerAndVerify(employee,"Employee Person"); Login employeeLogin=login(employee);
         mvc.perform(post("/api/v1/invitations").header("Authorization","Bearer "+ownerTenantToken).contentType(MediaType.APPLICATION_JSON).content("{\"email\":\""+employee+"\",\"role\":\"EMPLOYEE\"}"))
                 .andExpect(status().isCreated());
         mvc.perform(post("/api/v1/invitations").header("Authorization","Bearer "+ownerTenantToken).contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"escalation@example.test\",\"role\":\"OWNER\"}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OWNER_TRANSFER_REQUIRED"));
         String invite=latest(employee,"INVITATION");
+        mvc.perform(get("/api/v1/invitations/preview").param("token", invite))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.tenantName").value("Isolation Test Ltd"));
         mvc.perform(post("/api/v1/invitations/accept").header("Authorization","Bearer "+employeeLogin.access()).contentType(MediaType.APPLICATION_JSON).content("{\"token\":\""+invite+"\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(tenantId));
         mvc.perform(post("/api/v1/invitations/accept").header("Authorization","Bearer "+employeeLogin.access()).contentType(MediaType.APPLICATION_JSON).content("{\"token\":\""+invite+"\"}"))

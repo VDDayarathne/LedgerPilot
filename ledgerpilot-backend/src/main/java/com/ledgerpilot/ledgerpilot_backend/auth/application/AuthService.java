@@ -30,8 +30,10 @@ public class AuthService {
     private final MailDelivery mail;
     private final AuthProperties props;
     private final AuditService audit;
+    private final MfaService mfa;
 
-    public AuthService(UserRepository u, MembershipRepository m, TenantRepository t, RefreshSessionRepository s, OneTimeTokenRepository o, PasswordEncoder p, TokenCodec c, JwtService j, MailDelivery d, AuthProperties a, AuditService au) {
+    public AuthService(UserRepository u, MembershipRepository m, TenantRepository t, RefreshSessionRepository s, OneTimeTokenRepository o, PasswordEncoder p, TokenCodec c, JwtService j, MailDelivery d, AuthProperties a, AuditService au, MfaService mf) {
+        mfa = mf;
         users = u;
         memberships = m;
         tenants = t;
@@ -47,6 +49,7 @@ public class AuthService {
 
     @Transactional
     public void register(String email, String password, String name) {
+        validatePassword(password);
         String normalized = email.trim().toLowerCase(Locale.ROOT);
         if (users.existsByEmailIgnoreCase(normalized)) return;
         UserAccount user = users.save(new UserAccount(normalized, passwords.encode(password), name.trim()));
@@ -64,13 +67,21 @@ public class AuthService {
 
     @Transactional
     public AuthResult login(String email, String password, String requestedTenant) {
-        UserAccount user = users.findByEmailIgnoreCase(email.trim()).orElseThrow(this::badCredentials);
+        return login(email,password,requestedTenant,null);
+    }
+
+    @Transactional
+    public AuthResult login(String email, String password, String requestedTenant, String secondFactor) {
+        if(password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72)throw badCredentials();
+        UserAccount user = users.lockByEmail(email.trim()).orElseThrow(this::badCredentials);
         if (!user.isEnabled() || !passwords.matches(password, user.getPasswordHash())) throw badCredentials();
         if (!user.isEmailVerified())
             throw new ApiException(HttpStatus.FORBIDDEN, "EMAIL_NOT_VERIFIED", "Verify your email before signing in.");
+        boolean verified = mfa.verifyLogin(user.getId(),secondFactor);
         Tenant selected = selectTenant(user.getId(), requestedTenant);
         String raw = codec.random();
         RefreshSession session = sessions.save(new RefreshSession(user, selected, codec.hash(raw), Instant.now().plus(Duration.ofDays(props.refreshTokenDays()))));
+        session.setMfaVerified(verified);
         audit.record(selected == null ? null : selected.getId(), user.getId(), "AUTH_LOGIN", "SESSION", session.getId(), null);
         return AuthResult.of(jwt.accessToken(user, selected == null ? null : selected.getId(), session.getId()), raw, session);
     }
@@ -114,8 +125,10 @@ public class AuthService {
     }
 
     @Transactional
-    public void reset(String raw, String password) {
+    public void reset(String raw, String password, String secondFactor) {
+        validatePassword(password);
         OneTimeToken t = validToken(raw, OneTimeToken.Type.PASSWORD_RESET);
+        mfa.verifyLogin(t.getUser().getId(),secondFactor);
         t.setUsedAt(Instant.now());
         t.getUser().setPasswordHash(passwords.encode(password));
         sessions.revokeAllForUser(t.getUser().getId(), Instant.now());
@@ -123,7 +136,9 @@ public class AuthService {
     }
 
     @Transactional
-    public void change(String userId, String current, String replacement) {
+    public void change(String userId, String current, String replacement, String secondFactor) {
+        validatePassword(replacement);
+        mfa.stepUp(userId,current,secondFactor);
         UserAccount u = users.findById(userId).orElseThrow(this::invalidSession);
         if (!passwords.matches(current, u.getPasswordHash()))
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PASSWORD", "Current password is incorrect.");
@@ -191,6 +206,8 @@ public class AuthService {
     private ApiException badCredentials() {
         return new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "Email or password is incorrect.");
     }
+
+    private void validatePassword(String password){if(password==null||password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72)throw new ApiException(HttpStatus.BAD_REQUEST,"PASSWORD_BYTE_LIMIT","Use a password containing at most 72 UTF-8 bytes.");}
 
     private ApiException invalidSession() {
         return new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_SESSION", "Your session is invalid or expired.");

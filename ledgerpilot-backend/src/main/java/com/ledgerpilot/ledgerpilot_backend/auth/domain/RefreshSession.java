@@ -32,6 +32,8 @@ public class RefreshSession {
     @Column(nullable = false)
     private Instant expiresAt;
     private Instant revokedAt;
+    @Column(nullable = false)
+    private boolean mfaVerified;
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
     @Column(nullable = false)

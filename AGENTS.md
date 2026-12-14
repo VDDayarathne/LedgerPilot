@@ -44,7 +44,7 @@ When documents conflict, stop and resolve the conflict explicitly. Accounting an
 ## Architecture and dependency rules
 
 - `ledgerpilot-backend` owns users, tenants, authorization, expenses, accounting, approvals, reconciliation, audit, and orchestration.
-- `ledgerpilot-ai-service` is reserved for future extraction and classification. It returns evidence and confidence, not accounting approval.
+- `ledgerpilot-ai-service` implements local Phase 3 safety/OCR extraction. It returns evidence and confidence, not accounting approval. Keep document processing local and free unless the user explicitly changes that constraint.
 - `ledgerpilot-frontend` consumes published backend APIs and does not encode authoritative accounting or authorization rules.
 - Backend modules expose application services or explicit ports. Do not access another module's repository or internal domain package directly.
 - External integrations must sit behind interfaces and be replaceable in tests.

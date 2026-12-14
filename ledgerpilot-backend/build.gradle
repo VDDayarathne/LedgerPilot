@@ -7,6 +7,10 @@ plugins {
 group = 'com.ledgerpilot'
 version = '0.0.1-SNAPSHOT'
 
+// Narrow security overrides for the Boot 4.1.1 managed baseline; see Phase 7 audit.
+ext['jackson-bom.version'] = '3.1.7'
+ext['tomcat.version'] = '11.0.25'
+
 java {
 	toolchain {
 		languageVersion = JavaLanguageVersion.of(21)
@@ -46,4 +50,15 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+}
+
+tasks.register('dependencyInventory') {
+	doLast {
+		def records = configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts.collect {
+			[package: [ecosystem: 'Maven', name: "${it.moduleVersion.id.group}:${it.name}"], version: it.moduleVersion.id.version]
+		}.unique()
+		def target = layout.buildDirectory.file('dependency-inventory.json').get().asFile
+		target.parentFile.mkdirs()
+		target.text = groovy.json.JsonOutput.toJson(records)
+	}
 }

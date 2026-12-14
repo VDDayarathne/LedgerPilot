@@ -1,3 +1,17 @@
 databaseChangeLog:
   - include:
       file: db/changelog/changes/001-phase-one.yaml
+  - include:
+      file: db/changelog/changes/002-ledger-foundation.yaml
+  - include:
+      file: db/changelog/changes/003-document-processing.yaml
+  - include:
+      file: db/changelog/changes/004-expense-approvals.yaml
+  - include:
+      file: db/changelog/changes/005-journal-posting.yaml
+  - include:
+      file: db/changelog/changes/006-bank-reconciliation.yaml
+  - include:
+      file: db/changelog/changes/007-security-readiness.yaml
+  - include:
+      file: db/changelog/changes/008-security-boolean-alignment.yaml

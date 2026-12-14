@@ -11,9 +11,13 @@ import java.util.*;
 public interface MembershipRepository extends JpaRepository<Membership, String> {
     Optional<Membership> findByTenantIdAndUserId(String tenantId, String userId);
 
+    @EntityGraph(attributePaths = "tenant")
     List<Membership> findAllByUserIdAndStatus(String userId, MembershipStatus status);
 
+    @EntityGraph(attributePaths = "user")
     Page<Membership> findAllByTenantId(String tenantId, Pageable pageable);
+
+    Optional<Membership> findByTenantIdAndId(String tenantId, String id);
 
     long countByTenantIdAndRoleAndStatus(String tenantId, Role role, MembershipStatus status);
 

@@ -58,3 +58,5 @@ Treat all client, file, provider, and model input as untrusted. Authentication e
 ## Security acceptance baseline
 
 Production is blocked until threat modeling, tenant escape tests, backup restoration, secret rotation, upload abuse tests, access reviews, and incident-response exercises are complete.
+
+Phase 7 local controls and test evidence are in [the Phase 7 report](../PHASE_7_LOCAL_READINESS.md), [threat model](THREAT_MODEL.md) and [operations runbook](../operations/LOCAL_RUNBOOK.md). Server-side session revocation, encrypted TOTP/recovery, privileged MFA enforcement in the fail-closed production profile, safe correlation/telemetry, loopback application binds, updated dependencies and isolated encrypted backup/restore tooling are implemented. Paid hosting, deployment, external review, OS sandbox/DB network administration and jurisdiction-specific retention approval remain separate launch gates. A local acceptance pass does not override this production baseline.
