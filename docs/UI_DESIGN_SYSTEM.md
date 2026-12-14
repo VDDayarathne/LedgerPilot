@@ -69,3 +69,5 @@ This increment establishes shared interaction foundations and applies them acros
 - New frontend route: `/app/reports`. Journal deep links accept `fromDate`/`toDate` and initialize a posted-only filter. That first increment left backend HTTP contracts unchanged. The subsequent optional sorting, filename-search and re-extraction extensions are documented in UI_SORTING_OCR_REFINEMENTS.md; migrations and financial permissions remain unchanged.
 
 Account/workspace settings correction: shared settings primitives, responsive workspace gateway, tabbed account/security/session workspace and organization preferences are documented with browser verification in [UI_SETTINGS_CORRECTION.md](UI_SETTINGS_CORRECTION.md).
+
+The remaining implemented route families use the shared PageHeader and operational density rules. See [UI_REMAINING_PAGES.md](UI_REMAINING_PAGES.md) for desktop/mobile inspection, interactions, verification and limits. Shared ThemeToggle instances observe the root theme attribute so sidebar/drawer labels remain accurate.

@@ -46,3 +46,4 @@
 # Operating systems
 .DS_Store
 Thumbs.db
+/distribution/package-check-path.local

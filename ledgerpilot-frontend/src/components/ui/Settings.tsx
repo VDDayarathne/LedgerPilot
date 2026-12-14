@@ -5,6 +5,7 @@ export function Button({variant='primary',size='default',busy=false,children,cla
   return <button {...props} type={type} disabled={disabled||busy} aria-busy={busy||undefined} className={`ui-button ui-button--${variant} ui-button--${size} ${className}`}>{busy&&<span className="spinner" aria-hidden="true"/>}{children}</button>
 }
 export function PageHeader({eyebrow,title,description,actions}:{eyebrow?:string;title:string;description?:string;actions?:ReactNode}) {
+  useEffect(()=>{document.title=`${title} · LedgerPilot`},[title])
   return <div className="ui-page-header"><div>{eyebrow&&<div className="eyebrow">{eyebrow}</div>}<h1>{title}</h1>{description&&<p>{description}</p>}</div>{actions&&<div className="ui-page-actions">{actions}</div>}</div>
 }
 export function Alert({children,tone='error'}:{children:ReactNode;tone?:'error'|'success'|'info'}) {

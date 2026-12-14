@@ -106,3 +106,7 @@ Shared responsive navigation, dialog/table/form foundations, real posted-activit
 ### UI tables and OCR continuation
 
 Server-side sorting and operational list table migrations are implemented and locally verified. Local OCR v3 supports equivalent labels, separate columns, sideways scans and multipage invoice evidence; review readiness and re-extraction are explicit. The existing incomplete transfer receipt gained date/total candidates without inventing tax or confirming a review. See [scope, contracts, tests and limits](UI_SORTING_OCR_REFINEMENTS.md). No migration, spending or deployment; the broader remaining UI/product and launch gates stay separate.
+
+### Remaining implemented pages — local UI pass
+
+Compact shared page headers and operational typography now cover the implemented route families; the overview is a workflow directory, expense configuration is tabbed with draft preservation, bank/expense summaries use disclosures, invitation drafts are guarded, theme controls synchronize, and unknown routes provide recovery. Desktop/mobile browser coverage and limits are recorded in [UI_REMAINING_PAGES.md](UI_REMAINING_PAGES.md). This closes this presentation/navigation slice, not the separate domain backlog or production accessibility/security gates. No contracts or migrations changed, spending or deployment occurred.

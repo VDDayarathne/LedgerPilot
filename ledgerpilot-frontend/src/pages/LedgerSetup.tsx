@@ -1,3 +1,4 @@
+import { PageHeader } from '../components/ui/Settings'
 import { DataTable } from '../components/ui/DataTable'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -81,7 +82,7 @@ export function LedgerSetup() {
   const modalOpen = adding || !!editing || !!confirmPeriod
 
   return <section className="page ledger-page">
-    <div className="page-heading"><div><div className="eyebrow">THE FOUNDATION OF YOUR BOOKS</div><h1>Ledger setup</h1><p className="lead">Organize your accounts, define your periods, and map your taxes.</p></div><span className="currency-badge">Base currency <b>{summary?.currency ?? '—'}</b></span></div>
+    <div className="page-heading"><div><PageHeader eyebrow="THE FOUNDATION OF YOUR BOOKS" title="Ledger setup" description="Organize your accounts, define your periods, and map your taxes."/></div><span className="currency-badge">Base currency <b>{summary?.currency ?? '—'}</b></span></div>
     <div className="metric-grid"><article><BookOpen size={20}/><span>Active accounts</span><strong>{summary?.activeAccounts ?? '—'}</strong><small>{summary ? `${summary.accounts} accounts in your chart` : 'Loading your chart'}</small></article><article><CalendarDays size={20}/><span>Open periods</span><strong>{summary?.openPeriods ?? '—'}</strong><small>Dates available for future postings</small></article><article><Percent size={20}/><span>Active tax codes</span><strong>{summary?.activeTaxCodes ?? '—'}</strong><small>Mapped to your ledger accounts</small></article></div>
     <div className="ledger-workspace"><div className="ledger-toolbar"><div className="tabs" role="tablist" aria-label="Ledger setup sections">{([['accounts', 'Chart of accounts'], ['periods', 'Accounting periods'], ['tax-codes', 'Tax codes']] as const).map(([value, title]) => <button key={value} role="tab" id={`tab-${value}`} aria-controls="ledger-tab-panel" aria-selected={tab === value} tabIndex={tab===value?0:-1} onKeyDown={e=>{const tabs:Tab[]=['accounts','periods','tax-codes'];const i=tabs.indexOf(value);const n=e.key==='ArrowRight'?(i+1)%3:e.key==='ArrowLeft'?(i+2)%3:e.key==='Home'?0:e.key==='End'?2:-1;if(n>=0){e.preventDefault();changeTab(tabs[n]);document.getElementById(`tab-${tabs[n]}`)?.focus()}}} onClick={() => changeTab(value)}>{title}</button>)}</div>{summary?.canManage && <button className="compact" onClick={() => { setForm(emptyForm); setOptionQuery(''); setOptions([]); setError(''); setAdding(true) }}><Plus size={16}/> Add {noun}</button>}</div>
       <div id="ledger-tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>

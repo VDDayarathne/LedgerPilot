@@ -1,3 +1,4 @@
+import { PageHeader } from '../components/ui/Settings'
 import { useConfirmation } from '../components/ui/useConfirmation'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -71,7 +72,7 @@ export function Documents() {
       setPage(0); setStatus(''); setRevision(v => v + 1)
     } catch (e) { setError(errorMessage(e)) } finally { setBusy(false) }
   }
-  return <section className="page documents-page"><div className="page-heading"><div><div className="eyebrow">FROM SOURCE TO STRUCTURE</div><h1>Document inbox</h1><p className="lead">Capture receipts and invoices. Review every detail before it goes into your books.</p></div><span className="currency-badge"><ShieldCheck size={18}/><b>Local OCR</b></span></div>
+  return <section className="page documents-page"><div className="page-heading"><div><PageHeader eyebrow="FROM SOURCE TO STRUCTURE" title="Document inbox" description="Capture receipts and invoices. Review every detail before it goes into your books."/></div><span className="currency-badge"><ShieldCheck size={18}/><b>Local OCR</b></span></div>
     {canUpload && <form className="upload-panel" onSubmit={upload}><UploadCloud size={30}/><div><h2>Add a source document</h2><p>PNG, JPEG, or PDF · Up to 10 MB · Up to 10 PDF pages</p><label className="file-label">Choose a receipt or invoice<input ref={input} type="file" accept=".png,.jpg,.jpeg,.pdf" disabled={busy} required onChange={e => { setFile(e.target.files?.[0] ?? null); uploadKey.current = crypto.randomUUID() }}/></label><small>Files remain quarantined until local safety checks pass.</small></div><button disabled={!file || busy}>{busy ? 'Uploading…' : 'Upload document'}</button></form>}
     {busy && <div className="upload-progress" role="status">{progress === null ? "Uploading document…" : progress === 100 ? "Transfer complete. Waiting for server validation…" : `Uploading document: ${progress}%`}<progress aria-label="Document transfer" max={100} value={progress ?? undefined}/></div>}
     {error && <div className="notice" role="alert"><AlertCircle size={18}/>{error}<button className="text-button" onClick={() => setRevision(v => v + 1)}>Refresh</button></div>}
@@ -155,7 +156,7 @@ function DocumentReviewContent() {
   if (!data) return <section className="page"><Link className="text-link" to="/app/documents">← Back to inbox</Link>{error ? <div className="notice" role="alert">{error}</div> : <p className="lead">Loading document…</p>}</section>
   const d = data.document, extraction = data.extractions[0], reviewed = data.reviews[0]
   const canConfirm = d.canReview && d.scanStatus === 'CLEAN' && ['REVIEW_REQUIRED', 'FAILED_RETRYABLE', 'FAILED_TERMINAL'].includes(d.status)
-  return <section className="page document-detail">{guard.warning}{confirmation.dialog}<Link className="back-link" to="/app/documents"><ArrowLeft size={16}/>Document inbox</Link><div className="page-heading"><div><div className="eyebrow">SOURCE DOCUMENT</div><h1>{d.filename}</h1><p className="lead">{title(d.mediaType.split('/')[1])} · {Math.ceil(d.byteSize / 1024)} KB · Uploaded {new Date(d.createdAt).toLocaleString()}</p></div><Status document={d}/></div>
+  return <section className="page document-detail">{guard.warning}{confirmation.dialog}<Link className="back-link" to="/app/documents"><ArrowLeft size={16}/>Document inbox</Link><div className="page-heading"><div><div className="eyebrow">SOURCE DOCUMENT</div><PageHeader title={d.filename}/><p className="lead">{title(d.mediaType.split('/')[1])} · {Math.ceil(d.byteSize / 1024)} KB · Uploaded {new Date(d.createdAt).toLocaleString()}</p></div><Status document={d}/></div>
     <ol className="form-steps" aria-label="Document workflow"><li>1. Uploaded</li><li aria-current={inFlight(d.status)?'step':undefined}>2. Safety and extraction</li><li aria-current={canConfirm?'step':undefined}>3. {reviewed?'Review saved':'Human review'}</li><li>4. Expense draft</li></ol>
     {canConfirm && <div className="notice review-ready" role="status"><div><strong>Ready for your review</strong><p>{Object.keys(extraction?.result.fields??{}).length} suggested fields. Missing or conflicting values can be corrected below; they do not block opening the review.</p><a className="button" href="#document-review-fields">Review and correct fields ↓</a></div></div>}
     {error && <div className="notice" role="alert"><AlertCircle size={18}/>{error}</div>}{success && <div className="notice ok" role="status"><CheckCircle2 size={18}/>{success}</div>}

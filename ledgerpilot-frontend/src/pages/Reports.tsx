@@ -1,3 +1,4 @@
+import { PageHeader } from '../components/ui/Settings'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, errorMessage } from '../api/client'
@@ -22,7 +23,7 @@ export function Reports(){
   const largest=[...accounts].sort((a,b)=>units(a.debit)>units(b.debit)?-1:units(a.debit)<units(b.debit)?1:0).slice(0,8)
   const debitTotal=balance?units(balance.debitTotal):0n
   const slices=accounts.filter(a=>units(a.debit)>0n).map((a,i,rows)=>({...a,share:percent(units(a.debit),debitTotal),offset:rows.slice(0,i).reduce((sum,row)=>sum+percent(units(row.debit),debitTotal),0)}))
-  return <section className="page reports-page"><div className="eyebrow">POSTED ACCOUNTING</div><h1>Financial activity</h1><p className="lead">Six months of posted debit and credit movements, including posted reversals. These are accounting movements; they do not represent profit or cash flow.</p>
+  return <section className="page reports-page"><PageHeader eyebrow="POSTED ACCOUNTING" title="Financial activity" description="Six months of posted debit and credit movements, including posted reversals. These are accounting movements; they do not represent profit or cash flow."/>
     <form className="report-filter" onSubmit={e=>{e.preventDefault();setLoading(true);setBalance(undefined);setMonths([]);setPage(0);if(end===applied)setRevision(r=>r+1);else setApplied(end)}}><label>Six months ending<input type="month" required min="2000-01" max="9998-12" value={end} onChange={e=>setEnd(e.target.value)}/></label><button disabled={loading}>{loading?'Loading report…':'Apply dates'}</button><Link className="text-link" to={`/app/journals?${range}`}>Inspect posted journals →</Link></form>
     {error&&<div className="notice" role="alert">{error}<button className="text-button" onClick={()=>{setLoading(true);setRevision(r=>r+1)}}>Retry</button></div>}
     {loading?<div className="skeleton-list" role="status"><span>Loading posted accounting data…</span>{[1,2,3].map(i=><div className="skeleton" key={i}/>)}</div>:balance&&<>
