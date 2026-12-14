@@ -17,7 +17,7 @@ public class JournalController {
     @GetMapping("/journals/configuration")public Configuration configuration(){return service.configuration();}
     @GetMapping("/journals/sources")public Page<ExpenseView> sources(@RequestParam(defaultValue="0")int page,@RequestParam(defaultValue="20")int size){return service.sources(page,size);}
     @GetMapping("/journals/sources/{id}")public ApprovedSource source(@PathVariable String id){return service.source(id);}
-    @GetMapping("/journals")public Page<View> list(@RequestParam(defaultValue="")String status,@RequestParam(defaultValue="")String expenseId,@RequestParam(required=false)LocalDate fromDate,@RequestParam(required=false)LocalDate toDate,@RequestParam(defaultValue="0")int page,@RequestParam(defaultValue="20")int size){return service.list(status,expenseId,fromDate,toDate,page,size);}
+    @GetMapping("/journals")public Page<View> list(@RequestParam(defaultValue="")String status,@RequestParam(defaultValue="")String expenseId,@RequestParam(required=false)LocalDate fromDate,@RequestParam(required=false)LocalDate toDate,@RequestParam(defaultValue="0")int page,@RequestParam(defaultValue="20")int size,@RequestParam(defaultValue="")String sort){return service.list(status,expenseId,fromDate,toDate,page,size,sort);}
     @PostMapping("/journals")public ResponseEntity<View> create(@Valid @RequestBody Create r){var j=service.create(r);return ResponseEntity.created(URI.create("/api/v1/journals/"+j.id())).body(j);}
     @GetMapping("/journals/{id}")public Detail detail(@PathVariable String id){return service.detail(id);}
     @PutMapping("/journals/{id}")public View edit(@PathVariable String id,@Valid @RequestBody Edit r){return service.edit(id,r);}

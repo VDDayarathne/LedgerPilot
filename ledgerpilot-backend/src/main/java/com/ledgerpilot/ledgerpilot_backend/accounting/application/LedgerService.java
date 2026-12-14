@@ -61,6 +61,11 @@ public class LedgerService {
         String term = "%" + query.toLowerCase(java.util.Locale.ROOT).replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
         return accounts.search(tid, type, active, term, pagination(page, size)).map(this::view);
     }
+    public Page<AccountView> accounts(String query, AccountType type, Boolean active, int page, int size, String sort) {
+        String tid = access.context(Permission.LEDGER_READ).tenantId();
+        String term = "%" + query.toLowerCase(java.util.Locale.ROOT).replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+        return accounts.searchSorted(tid, type, active, term, com.ledgerpilot.ledgerpilot_backend.common.api.ListSort.apply(pagination(page, size),sort,"code,asc",java.util.Map.of("code","code","name","name","type","type","active","active"))).map(this::view);
+    }
 
     public AccountView account(String id) { return view(account(access.context(Permission.LEDGER_READ).tenantId(), id)); }
     public AccountView bankAccount(String id,boolean requireActive){var c=access.context(Permission.BANK_READ);var a=account(c.tenantId(),id);if(!a.getType().name().equals("ASSET"))throw invalid("BANK_LEDGER_ACCOUNT_INVALID","A bank account requires an asset ledger account.");if(requireActive&&!a.isActive())throw conflict("ACCOUNT_INACTIVE","The mapped bank ledger account is inactive.");return view(a);}
@@ -92,6 +97,9 @@ public class LedgerService {
 
     public Page<PeriodView> periods(int page, int size) {
         return periods.findAllByTenantIdOrderByStartDateDesc(access.context(Permission.LEDGER_READ).tenantId(), pagination(page, size)).map(this::view);
+    }
+    public Page<PeriodView> periods(int page, int size, String sort) {
+        return periods.findAllByTenantId(access.context(Permission.LEDGER_READ).tenantId(), com.ledgerpilot.ledgerpilot_backend.common.api.ListSort.apply(pagination(page, size),sort,"startDate,desc",java.util.Map.of("name","name","startDate","startDate","endDate","endDate","closed","closed"))).map(this::view);
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -127,6 +135,9 @@ public class LedgerService {
 
     public Page<TaxView> taxes(int page, int size) {
         return taxes.findAllByTenantIdOrderByCodeAsc(access.context(Permission.LEDGER_READ).tenantId(), pagination(page, size)).map(this::view);
+    }
+    public Page<TaxView> taxes(int page, int size, String sort) {
+        return taxes.findAllByTenantId(access.context(Permission.LEDGER_READ).tenantId(), com.ledgerpilot.ledgerpilot_backend.common.api.ListSort.apply(pagination(page, size),sort,"code,asc",java.util.Map.of("code","code","name","name","rate","rate","active","active"))).map(this::view);
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)

@@ -82,3 +82,7 @@ Phase 4 adds `/api/v1/expenses` (list/create/detail/versioned draft edits and li
 - Correlation IDs are accepted/generated and returned as `X-Correlation-Id`.
 - Rate-limit responses include `Retry-After` where possible.
 - Webhooks are signed, timestamped, replay-protected, idempotent, and processed asynchronously.
+
+## Implemented sorting and OCR refinement
+
+The optional allow-listed `sort=key,asc|desc` extension is now implemented for document/expense/journal/ledger/member/invitation/bank list routes. This supersedes fixed-order-only descriptions for these HTTP lists; Page/decimal-string envelopes and existing financial mutations remain unchanged. Document `q` searches filenames with literal wildcard escaping. `POST /documents/{id}/reextract` accepts the current version and only queues unreviewed CLEAN/REVIEW_REQUIRED documents within the existing attempt limit. Rejected originals and finalized reviews cannot be re-extracted. See [allowed fields, state rules and verification](../UI_SORTING_OCR_REFINEMENTS.md).

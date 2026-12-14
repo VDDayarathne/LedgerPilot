@@ -21,7 +21,7 @@ public class DocumentController {
         var d=service.upload(file,key);
         return ResponseEntity.accepted().location(URI.create("/api/v1/documents/"+d.id())).body(d);
     }
-    @GetMapping public Page<View> list(@RequestParam(defaultValue="")String status,@RequestParam(defaultValue="0")int page,@RequestParam(defaultValue="20")int size){return service.list(status,page,size);}
+    @GetMapping public Page<View> list(@RequestParam(defaultValue="")String status,@RequestParam(defaultValue="")String q,@RequestParam(defaultValue="0")int page,@RequestParam(defaultValue="20")int size,@RequestParam(defaultValue="")String sort){return service.list(status,q,sort,page,size);}
     @GetMapping("/{id}")public Detail detail(@PathVariable String id){return service.detail(id);}
     @GetMapping("/{id}/content")public ResponseEntity<byte[]> content(@PathVariable String id){
         var file=service.content(id);
@@ -31,5 +31,6 @@ public class DocumentController {
                 .body(file.bytes());
     }
     @PostMapping("/{id}/retry")public View retry(@PathVariable String id,@Valid @RequestBody RetryCommand r){return service.retry(id,r.version());}
+    @PostMapping("/{id}/reextract")public View reextract(@PathVariable String id,@Valid @RequestBody RetryCommand r){return service.reextract(id,r.version());}
     @PostMapping("/{id}/reviews")public View review(@PathVariable String id,@Valid @RequestBody ReviewCommand r){return service.review(id,r);}
 }

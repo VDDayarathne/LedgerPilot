@@ -10,4 +10,6 @@ public interface BankTransactionRepository extends JpaRepository<BankTransaction
     List<BankTransaction> findAllByTenantIdAndBankAccountIdAndFingerprintIn(String tenant,String bank,Collection<String> hashes);
     @Query("select t from BankTransaction t where t.tenantId=:tenant and t.bankAccountId=:bank and (:fromDate is null or t.valueDate>=:fromDate) and (:toDate is null or t.valueDate<=:toDate) and (lower(t.description) like :term escape '!' or lower(t.reference) like :term escape '!' or lower(t.externalId) like :term escape '!') order by t.valueDate desc,t.createdAt desc,t.id")
     Page<BankTransaction> search(String tenant,String bank,LocalDate fromDate,LocalDate toDate,String term,Pageable page);
+    @Query("select t from BankTransaction t where t.tenantId=:tenant and t.bankAccountId=:bank and (:fromDate is null or t.valueDate>=:fromDate) and (:toDate is null or t.valueDate<=:toDate) and (lower(t.description) like :term escape '!' or lower(t.reference) like :term escape '!' or lower(t.externalId) like :term escape '!')")
+    Page<BankTransaction> searchSorted(String tenant,String bank,LocalDate fromDate,LocalDate toDate,String term,Pageable page);
 }

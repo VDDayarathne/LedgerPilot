@@ -67,7 +67,7 @@ public class DocumentJobs {
         j.setErrorCode(code);j.setStatus(retry?"FAILED_RETRYABLE":"FAILED_TERMINAL");j.setLeaseToken(null);j.setLeaseUntil(null);
         j.setAvailableAt(Instant.now().plusSeconds(Math.min(120,10L*(1L<<Math.min(j.getAttempts(),3)))));
         d.setStatus(j.getStatus());
-        if(safe)d.setScanStatus("CLEAN");else if(Set.of("SCAN_REJECTED","UNSAFE_OR_INVALID_DOCUMENT","DOCUMENT_INTEGRITY_FAILED").contains(code))d.setScanStatus("REJECTED");
+        if(safe)d.setScanStatus("CLEAN");else if(Set.of("SCAN_REJECTED","UNSAFE_OR_INVALID_DOCUMENT","DOCUMENT_INTEGRITY_FAILED","PDF_ACTIVE_CONTENT","PDF_ENCRYPTED","PDF_PAGE_LIMIT").contains(code))d.setScanStatus("REJECTED");
         audit.record(d.getTenantId(),j.getRequestedBy(),"DOCUMENT_PROCESSING_FAILED","DOCUMENT",d.getId(),"code="+code+";retry="+retry);
     }
 }

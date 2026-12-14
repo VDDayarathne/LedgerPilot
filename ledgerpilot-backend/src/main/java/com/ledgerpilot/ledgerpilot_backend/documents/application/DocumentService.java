@@ -110,6 +110,14 @@ public class DocumentService {
         if (!status.isEmpty()&&!Set.of("QUEUED","PROCESSING","REVIEW_REQUIRED","REVIEWED","FAILED_RETRYABLE","FAILED_TERMINAL").contains(status)) throw error(400,"INVALID_DOCUMENT_STATUS","Unknown document status.");
         return documents.visible(c.tenantId(),c.actorId(),c.permissions().contains(Permission.DOCUMENT_READ_ALL),status,PageRequest.of(page,size)).map(d->view(d,c));
     }
+    public Page<View> list(String status,String query,String sort,int page,int size) {
+        var c=access.context(Permission.DOCUMENT_READ);
+        if (page<0||size<1||size>100) throw error(422,"INVALID_PAGE","Page must be non-negative and size between 1 and 100.");
+        if (!status.isEmpty()&&!Set.of("QUEUED","PROCESSING","REVIEW_REQUIRED","REVIEWED","FAILED_RETRYABLE","FAILED_TERMINAL").contains(status)) throw error(400,"INVALID_DOCUMENT_STATUS","Unknown document status.");
+        if(query.length()>160)throw error(422,"SEARCH_TOO_LONG","Search supports at most 160 characters.");
+        String term="%"+query.toLowerCase(java.util.Locale.ROOT).replace("!","!!").replace("%","!%").replace("_","!_")+"%";
+        return documents.visibleSorted(c.tenantId(),c.actorId(),c.permissions().contains(Permission.DOCUMENT_READ_ALL),status,term,com.ledgerpilot.ledgerpilot_backend.common.api.ListSort.apply(PageRequest.of(page,size),sort,"createdAt,desc",java.util.Map.of("filename","filename","createdAt","createdAt","status","status"))).map(d->view(d,c));
+    }
     public Detail detail(String id) {
         var c=access.context(Permission.DOCUMENT_READ); var d=visible(id,c,false);
         var j=jobs.findByTenantIdAndDocumentId(c.tenantId(),id).orElseThrow();
@@ -138,6 +146,19 @@ public class DocumentService {
         j.setStatus("QUEUED");j.setRequestedBy(c.actorId());j.setErrorCode(null);j.setAvailableAt(Instant.now());j.setLeaseToken(null);j.setLeaseUntil(null);
         d.setStatus("QUEUED");documents.flush();
         audit.record(c.tenantId(),c.actorId(),"DOCUMENT_RETRY_REQUESTED","DOCUMENT",id,null);return view(d,c);
+    }
+    @Transactional(isolation=Isolation.READ_COMMITTED)
+    public View reextract(String id,long version) {
+        var c=access.context(Permission.DOCUMENT_UPLOAD);
+        var j=jobs.lockByTenantAndDocument(c.tenantId(),id).orElseThrow(()->notFound());
+        var d=visible(id,c,true);
+        checkVersion(d,version);
+        if (!Set.of("REVIEW_REQUIRED").contains(d.getStatus()) || !"CLEAN".equals(d.getScanStatus()))
+            throw error(409,"DOCUMENT_REEXTRACTION_DENIED","Only an unreviewed document ready for review can be extracted again.");
+        if (j.getAttempts()>=6) throw error(409,"DOCUMENT_RETRY_LIMIT","The document reached its retry limit. Upload a corrected file.");
+        j.setStatus("QUEUED");j.setRequestedBy(c.actorId());j.setErrorCode(null);j.setAvailableAt(Instant.now());j.setLeaseToken(null);j.setLeaseUntil(null);
+        d.setStatus("QUEUED");documents.flush();
+        audit.record(c.tenantId(),c.actorId(),"DOCUMENT_REEXTRACTION_REQUESTED","DOCUMENT",id,null);return view(d,c);
     }
     @Transactional(isolation=Isolation.READ_COMMITTED)
     public View review(String id,ReviewCommand r) {

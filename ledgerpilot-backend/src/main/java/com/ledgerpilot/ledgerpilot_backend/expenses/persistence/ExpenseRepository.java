@@ -15,6 +15,8 @@ public interface ExpenseRepository extends JpaRepository<ExpenseRecord,String>{
     boolean conflictingSource(String tenant,String hash,String id);
     @Query("select e from ExpenseRecord e where e.tenantId=:tenant and (:all=true or e.submitterId=:actor) and (:status='' or e.status=:status) and (:category='' or e.categoryId=:category) and (:department='' or e.departmentId=:department) and (:fromDate is null or e.expenseDate>=:fromDate) and (:toDate is null or e.expenseDate<=:toDate) and (lower(e.merchant) like :term escape '!' or lower(e.description) like :term escape '!') order by e.createdAt desc,e.id desc")
     Page<ExpenseRecord> search(String tenant,String actor,boolean all,String status,String category,String department,LocalDate fromDate,LocalDate toDate,String term,Pageable page);
+    @Query("select e from ExpenseRecord e where e.tenantId=:tenant and (:all=true or e.submitterId=:actor) and (:status='' or e.status=:status) and (:category='' or e.categoryId=:category) and (:department='' or e.departmentId=:department) and (:fromDate is null or e.expenseDate>=:fromDate) and (:toDate is null or e.expenseDate<=:toDate) and (lower(e.merchant) like :term escape '!' or lower(e.description) like :term escape '!')")
+    Page<ExpenseRecord> searchSorted(String tenant,String actor,boolean all,String status,String category,String department,LocalDate fromDate,LocalDate toDate,String term,Pageable page);
     interface StateCount{String getStatus();long getCount();}
     @Query("select e.status as status,count(e) as count from ExpenseRecord e where e.tenantId=:tenant and (:all=true or e.submitterId=:actor) group by e.status")
     List<StateCount> counts(String tenant,String actor,boolean all);

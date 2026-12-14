@@ -67,3 +67,18 @@ def test_pdf_page_limit_and_normal_file(tmp_path):
     writer.write(path)
     with pytest.raises(ValueError):
         safe_pdf(path)
+
+
+def test_worker_explains_pdf_rejections_without_running_ocr(tmp_path):
+    from ledgerpilot_ocr.worker import process
+    path=tmp_path/'blocked.pdf'
+    writer=PdfWriter();writer.add_blank_page(width=300,height=300);writer.encrypt('synthetic-password');writer.write(path)
+    result=process(path,'application/pdf')
+    assert result['code']=='PDF_ENCRYPTED' and not result['ok'] and not result['safe']
+    writer=PdfWriter();writer.add_blank_page(width=300,height=300);writer.add_open_action(JavaScript("app.alert('synthetic');"));writer.write(path)
+    result=process(path,'application/pdf')
+    assert result['code']=='PDF_ACTIVE_CONTENT' and not result['retryable'] and not result['safe']
+    writer=PdfWriter()
+    for _ in range(11):writer.add_blank_page(width=300,height=300)
+    writer.write(path)
+    assert process(path,'application/pdf')['code']=='PDF_PAGE_LIMIT'

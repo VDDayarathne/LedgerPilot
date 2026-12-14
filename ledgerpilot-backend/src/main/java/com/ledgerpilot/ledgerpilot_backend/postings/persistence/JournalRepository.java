@@ -12,4 +12,6 @@ public interface JournalRepository extends JpaRepository<Journal,String>{
     @Lock(LockModeType.PESSIMISTIC_WRITE) @Query("select j from Journal j where j.tenantId=:tenant and j.id=:id") Optional<Journal> lock(String tenant,String id);
     @Query("select j from Journal j where j.tenantId=:tenant and (:state='' or j.status=:state) and (:expense='' or j.expenseId=:expense) and (:fromDate is null or j.accountingDate>=:fromDate) and (:toDate is null or j.accountingDate<=:toDate) order by j.createdAt desc,j.id desc")
     Page<Journal> search(String tenant,String state,String expense,LocalDate fromDate,LocalDate toDate,Pageable page);
+    @Query("select j from Journal j where j.tenantId=:tenant and (:state='' or j.status=:state) and (:expense='' or j.expenseId=:expense) and (:fromDate is null or j.accountingDate>=:fromDate) and (:toDate is null or j.accountingDate<=:toDate)")
+    Page<Journal> searchSorted(String tenant,String state,String expense,LocalDate fromDate,LocalDate toDate,Pageable page);
 }

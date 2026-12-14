@@ -86,6 +86,18 @@ public class TenantService {
     }
 
     @Transactional(readOnly = true)
+    public Page<Membership> members(int page,int size,String sort) {
+        String tid=access.require(Permission.MEMBER_READ).getTenant().getId();
+        if(page<0||size<1||size>200)throw new com.ledgerpilot.ledgerpilot_backend.common.api.ApiException(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_PAGE","Use a non-negative page and size 1–200.");
+        return memberships.findAllByTenantId(tid,com.ledgerpilot.ledgerpilot_backend.common.api.ListSort.apply(org.springframework.data.domain.PageRequest.of(page,size),sort,"createdAt,asc",java.util.Map.of("displayName","user.displayName","email","user.email","role","role","status","status","createdAt","createdAt")));
+    }
+    @Transactional(readOnly = true)
+    public Page<Invitation> invites(int page,int size,String sort) {
+        String tid=access.require(Permission.MEMBER_READ).getTenant().getId();
+        if(page<0||size<1||size>200)throw new com.ledgerpilot.ledgerpilot_backend.common.api.ApiException(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_PAGE","Use a non-negative page and size 1–200.");
+        return invitations.findAllByTenantId(tid,com.ledgerpilot.ledgerpilot_backend.common.api.ListSort.apply(org.springframework.data.domain.PageRequest.of(page,size),sort,"createdAt,asc",java.util.Map.of("email","email","role","role","status","status","expiresAt","expiresAt","createdAt","createdAt")));
+    }
+    @Transactional(readOnly = true)
     public Page<Membership> members(Pageable p) {
         String tid = access.require(Permission.MEMBER_READ).getTenant().getId();
         return memberships.findAllByTenantId(tid, p);

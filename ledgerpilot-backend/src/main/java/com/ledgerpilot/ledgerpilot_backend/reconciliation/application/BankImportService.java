@@ -20,6 +20,7 @@ public class BankImportService {
     private final BankService banks;private final BankImportRepository imports;private final BankTransactionRepository transactions;private final BankCsv parser;private final BankCsvCipher cipher;private final TenantAccessService access;private final AuditService audit;private final ObjectMapper json;
     public BankImportService(BankService b,BankImportRepository i,BankTransactionRepository t,BankCsv p,BankCsvCipher c,TenantAccessService a,AuditService au,ObjectMapper j){banks=b;imports=i;transactions=t;parser=p;cipher=c;access=a;audit=au;json=j;}
     public Page<ImportView> list(String bank,int p,int size){var a=banks.read(bank);return imports.findAllByTenantIdAndBankAccountIdOrderByCreatedAtDesc(a.getTenantId(),bank,page(p,size)).map(this::view);}
+    public Page<ImportView> list(String bank,int p,int size,String sort){var a=banks.read(bank);return imports.findAllByTenantIdAndBankAccountId(a.getTenantId(),bank,com.ledgerpilot.ledgerpilot_backend.common.api.ListSort.apply(page(p,size),sort,"createdAt,desc",java.util.Map.of("filename","filename","createdAt","createdAt","status","status"))).map(this::view);}
     @Transactional(isolation=Isolation.READ_COMMITTED)
     public ImportDetail preview(String bank,MultipartFile file){
         var locked=banks.lock(bank,Permission.BANK_MANAGE);var a=locked.account();banks.active(a);String name=file.getOriginalFilename();

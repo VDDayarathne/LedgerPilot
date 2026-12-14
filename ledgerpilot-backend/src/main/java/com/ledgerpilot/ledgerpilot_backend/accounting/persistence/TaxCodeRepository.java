@@ -10,5 +10,6 @@ public interface TaxCodeRepository extends JpaRepository<TaxCode, String> {
     boolean existsByTenantIdAndCode(String tenantId, String code);
     boolean existsByTenantIdAndAccountIdAndActiveTrue(String tenantId, String accountId);
     Page<TaxCode> findAllByTenantIdOrderByCodeAsc(String tenantId, Pageable pageable);
+    Page<TaxCode> findAllByTenantId(String tenantId, Pageable pageable);
     long countByTenantIdAndActiveTrue(String tenantId);
 }

@@ -20,4 +20,12 @@ class ExtractionContractTests {
         assertFalse(ExtractionContract.valid(json.readTree(valid.replace("\"overallConfidence\":0.8","\"overallConfidence\":2"))));
         assertFalse(ExtractionContract.valid(json.readTree(valid.replace("\"value\":\"118.00\"","\"value\":118.00"))));
     }
+    @Test void optionalAlternativesAndSpatialLabelsMustPointToRealEvidence() {
+        var root=json.readTree(valid);String candidate=json.writeValueAsString(root.path("fields").path("total"));
+        String evidence=json.writeValueAsString(root.path("fields").path("total").path("evidence"));
+        assertTrue(ExtractionContract.valid(json.readTree(valid.replace("\"value\":\"118.00\"","\"alternatives\":["+candidate+"],\"value\":\"118.00\""))));
+        assertFalse(ExtractionContract.valid(json.readTree(valid.replace("\"value\":\"118.00\"","\"alternatives\":["+candidate.replace("\"page\":1","\"page\":2")+"],\"value\":\"118.00\""))));
+        assertTrue(ExtractionContract.valid(json.readTree(valid.replace("\"evidence\":{","\"evidence\":{\"label\":"+evidence+","))));
+        assertFalse(ExtractionContract.valid(json.readTree(valid.replace("\"evidence\":{","\"evidence\":{\"label\":"+evidence.replace("Total 118.00","Invented")+","))));
+    }
 }

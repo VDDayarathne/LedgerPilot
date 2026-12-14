@@ -91,8 +91,8 @@ public class TenantController {
     }
 
     @GetMapping("/members")
-    public Page<MemberView> members(@PageableDefault(size = 20, sort = "createdAt") Pageable p) {
-        return service.members(p).map(this::member);
+    public Page<MemberView> members(@RequestParam(defaultValue="0")int page,@RequestParam(defaultValue="20")int size,@RequestParam(defaultValue="createdAt,asc")String sort) {
+        return service.members(page,size,sort).map(this::member);
     }
 
     @PatchMapping("/members/{id}/role")
@@ -114,8 +114,8 @@ public class TenantController {
     }
 
     @GetMapping("/invitations")
-    public Page<InviteView> invitations(@PageableDefault(size = 20, sort = "createdAt") Pageable p) {
-        return service.invites(p).map(this::invite);
+    public Page<InviteView> invitations(@RequestParam(defaultValue="0")int page,@RequestParam(defaultValue="20")int size,@RequestParam(defaultValue="createdAt,asc")String sort) {
+        return service.invites(page,size,sort).map(this::invite);
     }
 
     @PostMapping("/invitations")

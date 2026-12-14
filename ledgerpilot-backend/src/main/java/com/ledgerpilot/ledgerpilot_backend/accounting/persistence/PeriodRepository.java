@@ -11,5 +11,6 @@ public interface PeriodRepository extends JpaRepository<AccountingPeriod, String
     Page<AccountingPeriod> findAllByTenantIdOrderByStartDateDesc(String tenantId, Pageable pageable);
     boolean existsByTenantIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(String tenantId, LocalDate end, LocalDate start);
     Optional<AccountingPeriod> findByTenantIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(String tenantId, LocalDate date, LocalDate sameDate);
+    Page<AccountingPeriod> findAllByTenantId(String tenantId, Pageable pageable);
     long countByTenantIdAndClosedFalse(String tenantId);
 }

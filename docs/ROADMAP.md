@@ -98,3 +98,11 @@ The master prompt also requests supplier/customer invoicing, vendors/customers, 
 ## Change control
 
 Mark individual criteria complete with evidence links in this file or a phase report. Scope changes require updates to the PRD and relevant domain documents; architectural changes require an ADR.
+
+## UI/UX improvement programme — IN PROGRESS
+
+Shared responsive navigation, dialog/table/form foundations, real posted-activity reports, guided expense drafts and detail workspaces are implemented in the first UI increment. Build/lint, financial-display unit checks and local desktop/mobile interaction checks pass. See [screen plan](UI_UX_SCREEN_PLAN.md) and [design system / verification / remaining work](UI_DESIGN_SYSTEM.md). Expanded server table queries, policy/matching refinements, autosave and vendor/invoice/budget domains remain open. This does not complete the local launch or production-accessibility gates.
+
+### UI tables and OCR continuation
+
+Server-side sorting and operational list table migrations are implemented and locally verified. Local OCR v3 supports equivalent labels, separate columns, sideways scans and multipage invoice evidence; review readiness and re-extraction are explicit. The existing incomplete transfer receipt gained date/total candidates without inventing tax or confirming a review. See [scope, contracts, tests and limits](UI_SORTING_OCR_REFINEMENTS.md). No migration, spending or deployment; the broader remaining UI/product and launch gates stay separate.

@@ -13,4 +13,6 @@ public interface AccountRepository extends JpaRepository<LedgerAccount, String> 
 
     @Query("select a from LedgerAccount a where a.tenantId = :tenantId and (:type is null or a.type = :type) and (:active is null or a.active = :active) and (lower(a.name) like :term escape '!' or lower(a.code) like :term escape '!') order by a.code")
     Page<LedgerAccount> search(String tenantId, AccountType type, Boolean active, String term, Pageable pageable);
+    @Query("select a from LedgerAccount a where a.tenantId = :tenantId and (:type is null or a.type = :type) and (:active is null or a.active = :active) and (lower(a.name) like :term escape '!' or lower(a.code) like :term escape '!')")
+    Page<LedgerAccount> searchSorted(String tenantId, AccountType type, Boolean active, String term, Pageable pageable);
 }

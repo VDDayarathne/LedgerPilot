@@ -1,0 +1,29 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { api } from '../api/client'
+import { useAuth } from '../auth/AuthContext'
+import { MfaSettings } from '../components/MfaSettings'
+import { Dialog } from '../components/ui/Dialog'
+import { useAsyncTask } from '../components/ui/useAsyncTask'
+import { useUnsavedChanges } from '../components/ui/useUnsavedChanges'
+import { Alert, Button, PageHeader, SettingsLayout, SettingsSection } from '../components/ui/Settings'
+
+export function Profile(){
+  const {user,logout,updateProfile}=useAuth(),navigate=useNavigate()
+  const [section,setSection]=useState('account'),[name,setName]=useState(user?.displayName??''),[saved,setSaved]=useState(false)
+  const [currentPassword,setCurrent]=useState(''),[newPassword,setNext]=useState(''),[secondFactor,setSecondFactor]=useState(''),[signOutAll,setSignOutAll]=useState(false)
+  const [mfaDirty,setMfaDirty]=useState(false),[mfaBusy,setMfaBusy]=useState(false)
+  const profileTask=useAsyncTask(),passwordTask=useAsyncTask(),sessionTask=useAsyncTask()
+  const busy=profileTask.busy||passwordTask.busy||sessionTask.busy||mfaBusy
+  const profileDirty=name!==(user?.displayName??'')
+  const guard=useUnsavedChanges(profileDirty||!!currentPassword||!!newPassword||!!secondFactor||mfaDirty)
+  return <section className="page settings-page">{guard.warning}<PageHeader eyebrow="PERSONAL SETTINGS" title="Account settings" description="Manage your profile, sign-in security and sessions."/>
+    <div className="settings-identity"><span className="identity-monogram" aria-hidden="true">{user?.displayName.trim().split(/\s+/).slice(0,2).map(part=>part[0]).join('')}</span><div><strong>{user?.displayName}</strong><span>{user?.email}</span></div><span className="identity-scope">Applies across your workspaces</span></div>
+    <SettingsLayout value={section} onChange={setSection} label="Account settings sections" sections={[
+      {id:'account',label:'Profile',content:<div className="settings-sheet"><SettingsSection title="Personal details" description="Your display name appears in reviews, approvals and activity history."><form className="settings-form" onSubmit={e=>{e.preventDefault();void profileTask.run(async()=>{await updateProfile(name);setSaved(true)})}}><label>Display name<input required autoComplete="name" maxLength={120} value={name} disabled={busy} onChange={e=>{setName(e.target.value);setSaved(false)}}/></label><div className="settings-readonly"><span>Email address</span><strong>{user?.email}</strong><small>This is the address you use to sign in.</small></div><Alert>{profileTask.error}</Alert>{saved&&<Alert tone="success">Your profile was saved.</Alert>}<div className="settings-actions"><Button type="submit" disabled={busy||!profileDirty} busy={profileTask.busy}>{profileTask.busy?'Saving…':'Save changes'}</Button>{profileDirty&&<Button variant="ghost" disabled={busy} onClick={()=>{setName(user?.displayName??'');setSaved(false)}}>Reset changes</Button>}<small>{profileDirty?'You have unsaved changes.':'Your profile is up to date.'}</small></div></form></SettingsSection></div>},
+      {id:'security',label:'Sign-in & security',content:<div className="settings-sheet"><SettingsSection title="Password" description="Use a unique password. Changing it ends this session and returns you to sign in."><form className="settings-form" onSubmit={e=>{e.preventDefault();void passwordTask.run(async()=>{await api.post('/auth/change-password',{currentPassword,newPassword,secondFactor});guard.allowNavigation();await logout();navigate('/login')})}}><label>Current password<input type="password" autoComplete="current-password" required value={currentPassword} disabled={busy} onChange={e=>setCurrent(e.target.value)}/></label><label>New password<input type="password" autoComplete="new-password" required minLength={12} maxLength={128} value={newPassword} disabled={busy} onChange={e=>setNext(e.target.value)}/><small>At least 12 characters.</small></label><label>Authenticator or recovery code <span className="field-optional">if enabled</span><input autoComplete="one-time-code" maxLength={100} value={secondFactor} disabled={busy} onChange={e=>setSecondFactor(e.target.value.trim())}/></label><Alert>{passwordTask.error}</Alert><div className="settings-actions"><Button type="submit" disabled={busy} busy={passwordTask.busy}>{passwordTask.busy?'Changing password…':'Change password'}</Button></div></form></SettingsSection><MfaSettings onDirtyChange={setMfaDirty} onBusyChange={setMfaBusy} disabled={profileTask.busy||passwordTask.busy||sessionTask.busy}/></div>},
+      {id:'sessions',label:'Sessions',content:<div className="settings-sheet"><SettingsSection title="Sign out on all devices" description="End every session for this account, including the one you are using now." tone="danger"><p className="settings-copy">Use this if you signed in on a shared device or want to require a fresh sign-in everywhere. Unsaved edits will be discarded.</p><Alert>{sessionTask.error}</Alert><Button variant="danger" disabled={busy} onClick={()=>setSignOutAll(true)}>Sign out every session</Button></SettingsSection></div>}
+    ]}/>
+    <Dialog title="Sign out every session?" open={signOutAll} onClose={()=>setSignOutAll(false)} busy={sessionTask.busy} size="small"><p>You will need to sign in again on every device. Unsaved edits will be discarded.</p><Alert>{sessionTask.error}</Alert><div className="settings-actions"><Button variant="secondary" disabled={sessionTask.busy} onClick={()=>setSignOutAll(false)}>Cancel</Button><Button variant="danger" busy={sessionTask.busy} onClick={()=>void sessionTask.run(async()=>{await api.post('/auth/logout-all');guard.allowNavigation();await logout();navigate('/login')})}>Sign out all devices</Button></div></Dialog>
+  </section>
+}

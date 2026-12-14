@@ -20,14 +20,27 @@ public final class ExtractionContract {
             for(var line:p.path("lines"))if(!text(line.path("text"),2000)||!score(line.path("confidence"))||!box(line.path("box")))return false;
         }
         for(String name:r.path("fields").propertyNames()){
-            var f=r.path("fields").get(name);var e=f.path("evidence");
-            if(!FIELDS.contains(name)||!text(f.path("value"),2000)||!score(f.path("confidence"))||!text(e.path("text"),2000)||!box(e.path("box")))return false;
-            int page=e.path("page").asInt(),line=e.path("line").asInt(-1);
-            if(page<1||page>pages.size()||line<0||line>=pages.get(page-1).path("lines").size())return false;
-            if(!e.path("text").asText().equals(pages.get(page-1).path("lines").get(line).path("text").asText()))return false;
+            var f=r.path("fields").get(name);
+            if(!FIELDS.contains(name)||!candidate(f,pages))return false;
+            if(f.has("alternatives")) {
+                if(!f.path("alternatives").isArray()||f.path("alternatives").size()>8)return false;
+                for(var alternative:f.path("alternatives"))if(!candidate(alternative,pages)||alternative.has("alternatives"))return false;
+            }
         }
         for(var issue:r.path("issues"))if(!text(issue,80)||!issue.asText().matches("[A-Z_]{1,80}"))return false;
         return true;
+    }
+    private static boolean candidate(JsonNode f,JsonNode pages) {
+        if(!text(f.path("value"),2000)||!score(f.path("confidence"))||!evidence(f.path("evidence"),pages))return false;
+        var label=f.path("evidence").get("label");
+        return label==null||evidence(label,pages);
+    }
+    private static boolean evidence(JsonNode e,JsonNode pages) {
+        if(!text(e.path("text"),2000)||!box(e.path("box")))return false;
+        int page=e.path("page").asInt(),line=e.path("line").asInt(-1);
+        if(page<1||page>pages.size()||line<0||line>=pages.get(page-1).path("lines").size())return false;
+        var source=pages.get(page-1).path("lines").get(line);
+        return e.path("text").asText().equals(source.path("text").asText())&&e.path("box").equals(source.path("box"));
     }
     private static boolean text(JsonNode n,int limit){return n.isString()&&n.asText().length()<=limit;}
     private static boolean score(JsonNode n){return n.isNumber()&&Double.isFinite(n.asDouble())&&n.asDouble()>=0&&n.asDouble()<=1;}

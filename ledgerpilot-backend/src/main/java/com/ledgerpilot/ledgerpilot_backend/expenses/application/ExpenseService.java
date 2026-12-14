@@ -54,6 +54,12 @@ public class ExpenseService {
         String term="%"+query.toLowerCase(Locale.ROOT).replace("!","!!").replace("%","!%").replace("_","!_")+"%";
         return expenses.search(c.tenantId(),c.actorId(),c.permissions().contains(Permission.EXPENSE_READ_ALL),status,category,department,fromDate,toDate,term,page(page,size)).map(e->view(e,c));
     }
+    public Page<ExpenseView> list(String status,String query,String category,String department,LocalDate fromDate,LocalDate toDate,int page,int size,String sort){
+        var c=access.context(Permission.EXPENSE_READ);if(!status.isEmpty()&&!STATES.contains(status))throw error(400,"EXPENSE_STATUS_INVALID","Unknown expense status.");
+        if(fromDate!=null&&toDate!=null&&toDate.isBefore(fromDate))throw error(422,"DATE_RANGE_INVALID","End date precedes start date.");
+        String term="%"+query.toLowerCase(Locale.ROOT).replace("!","!!").replace("%","!%").replace("_","!_")+"%";
+        return expenses.searchSorted(c.tenantId(),c.actorId(),c.permissions().contains(Permission.EXPENSE_READ_ALL),status,category,department,fromDate,toDate,term,com.ledgerpilot.ledgerpilot_backend.common.api.ListSort.apply(page(page,size),sort,"createdAt,desc",java.util.Map.of("merchant","merchant","date","expenseDate","total","total","status","status","createdAt","createdAt"))).map(e->view(e,c));
+    }
     public Detail detail(String id){
         var c=access.context(Permission.EXPENSE_READ);var e=visible(c,id,false);var person=directory.person(c.tenantId(),c.actorId()).orElseThrow(()->notFound());
         var history=events.findAllByTenantIdAndExpenseIdOrderByCreatedAtDesc(c.tenantId(),id).stream()

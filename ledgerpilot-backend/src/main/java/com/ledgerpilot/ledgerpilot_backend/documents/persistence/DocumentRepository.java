@@ -18,4 +18,6 @@ public interface DocumentRepository extends JpaRepository<DocumentRecord,String>
     Optional<DocumentRecord> lock(String tenant, String id);
     @Query("select d from DocumentRecord d where d.tenantId=:tenant and (:all=true or d.uploaderId=:actor) and (:status='' or d.status=:status) order by d.createdAt desc, d.id desc")
     Page<DocumentRecord> visible(String tenant, String actor, boolean all, String status, Pageable page);
+    @Query("select d from DocumentRecord d where d.tenantId=:tenant and (:all=true or d.uploaderId=:actor) and (:status='' or d.status=:status) and lower(d.filename) like :term escape '!'")
+    Page<DocumentRecord> visibleSorted(String tenant, String actor, boolean all, String status, String term, Pageable page);
 }
