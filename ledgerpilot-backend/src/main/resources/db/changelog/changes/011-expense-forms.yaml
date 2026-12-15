@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: 011-expense-forms
+      author: codex
+      changes:
+        - sql:
+            splitStatements: true
+            sql: |
+              CREATE TABLE expense_forms (id CHAR(36) NOT NULL PRIMARY KEY, tenant_id CHAR(36) NOT NULL, revision INT NOT NULL, state VARCHAR(20) NOT NULL, definition_json LONGTEXT NOT NULL, reason VARCHAR(500) NOT NULL, actor_id CHAR(36) NOT NULL, published_at TIMESTAMP(6), created_at TIMESTAMP(6) NOT NULL, updated_at TIMESTAMP(6) NOT NULL, version BIGINT NOT NULL DEFAULT 0, CONSTRAINT fk_expense_form_tenant FOREIGN KEY (tenant_id) REFERENCES tenants(id), CONSTRAINT fk_expense_form_actor FOREIGN KEY (actor_id) REFERENCES users(id), CONSTRAINT uk_expense_form_revision UNIQUE (tenant_id,revision), CONSTRAINT uk_expense_form_tenant_id UNIQUE (tenant_id,id), CONSTRAINT ck_expense_form_revision CHECK (revision>0), CONSTRAINT ck_expense_form_state CHECK ((state='DRAFT' AND published_at IS NULL) OR (state IN ('PUBLISHED','RETIRED') AND published_at IS NOT NULL)));
+              ALTER TABLE expenses ADD COLUMN form_revision_id CHAR(36);
+              ALTER TABLE expenses ADD COLUMN custom_values_json LONGTEXT;
+              ALTER TABLE expenses ADD CONSTRAINT fk_expense_custom_form FOREIGN KEY (tenant_id,form_revision_id) REFERENCES expense_forms(tenant_id,id);

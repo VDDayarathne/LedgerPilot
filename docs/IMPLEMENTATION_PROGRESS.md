@@ -2,6 +2,14 @@
 
 ## Current status
 
+Latest continuation (2026-12-15): journal numbering and account mapping configuration are complete locally. Immutable format/rule revisions, explicit mapping application and saved journal evidence preserve posted history. Migration 013, 125 backend H2 tests, eight frontend tests, build/lint and real MySQL posting/full-reversal acceptance passed. Default numbering was restored and synthetic mapping rules deactivated; the counter remains monotonic. [Scope, changed files and verification](FINANCIAL_CONFIGURATION.md).
+
+Latest continuation (2026-12-15): visual approval builder, conditional routing, ANY/ALL/fixed quorums and shared backend previews are complete locally. New attempts freeze original/executable route evidence; existing attempts are preserved. Migration 012 and a real multi-role browser approval after an in-flight policy revision passed; 117 backend H2 tests, eight frontend tests and build/lint pass. [Scope, files and evidence](VISUAL_APPROVAL_WORKFLOWS.md).
+
+Latest continuation (2026-12-15): configurable expense fields and conditional validation are complete locally. Versioned typed definitions, AND/OR preview, draft adoption and authoritative submission checks preserve immutable approval evidence. 111 backend tests and eight frontend tests pass; build/lint and real MySQL migration/browser checks passed. [Scope, files, verification and remaining extensions](EXPENSE_DYNAMIC_FIELDS.md).
+
+Latest feature increment (2026-12-15): core master catalogs and versioned presentation configuration are implemented and verified locally. 103 backend H2 tests, frontend build/lint and four display/CSV tests pass. Migrations 009/010 and live browser journeys passed against the local MySQL app. This is the first incremental delivery of the advanced architecture plan, not all ten phases. [Scope, files and evidence](DYNAMIC_FOUNDATION_VERIFICATION.md).
+
 Latest launcher-verification continuation: after the user reported a Windows-administrator run, live bindings/listeners still remained wildcard and no fresh apply artifact appeared. Backend readiness was UP. Added a profile-independent, signed-runtime bootstrap and persistent launcher-stage logging; four compatibility/failure-path tests pass. MySQL is not marked fixed. See the administrator runbook and blocker register.
 
 Current continuation: the reported fix was a MySQL-root action, not Windows service administration; fresh checks still show wildcard 3308/33060 listeners. The backend has been restarted and is ready. Windows OCR resource containment is now implemented with 30 Python tests passing, but parser identity/egress isolation and the MySQL Windows apply remain open. See [local blocker register](LOCAL_LAUNCH_BLOCKERS.md).
@@ -246,3 +254,7 @@ Examples live in each application's `.env.example`. Use `SPRING_PROFILES_ACTIVE=
 ### 2026-10-10 — Project record initialized
 
 - Audited and documented the original backend/frontend foundations.
+
+### 2026-12-15 — Personal financial dashboards and saved reports
+
+Added migration014 and scoped presentation definitions with version conflicts/audit; real activity data uses the existing exact trial balance under one repeatable-read snapshot. Added the widget/date/chart editor, named report save/open/update, personal default dashboard, unsaved-change protection and full report CSV. 129 backend tests and eight frontend tests pass; build/lint clean. Local MySQL migration and desktop/mobile save/reload/export checks passed. No financial data was rewritten; no paid service/deployment. [Files, contracts, commands, evidence and remaining scope](CUSTOM_DASHBOARDS_SAVED_REPORTS.md).

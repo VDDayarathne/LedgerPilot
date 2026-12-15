@@ -1,0 +1,11 @@
+# ADR 0009 — Versioned expense fields and bounded validation rules
+
+Accepted, 2026-12-15.
+
+Expense form definitions belong to the expenses capability, beside their consuming lifecycle. Reuse existing EXPENSE_CONFIGURE (owner/accountant); do not expand administrator access to financial configuration. Core financial/source/allocation fields remain strongly typed and relational. Only controlled custom answers and definition metadata use JSON. No script, SQL, uploaded expressions, arbitrary regex or reflection is evaluated.
+
+Definitions support up to 30 typed fields, with bounded AND/OR comparison groups over category, department, currency and the reviewed total. Visibility gates requirements; hidden answers remain preserved and type checked, but are not required. Decimals use BigDecimal on the backend and exact BigInt comparisons for advisory UI visibility. Missing required answers may be saved in a draft; invalid supplied values cannot. Submission always evaluates the saved answers against the authoritative reviewed-source context and fails transactionally before creating approval tasks.
+
+Definitions are immutable drafts, published explicitly under the existing tenant operation lock with expected versions. New publication cannot mutate existing attempts. An editable expense pins a published revision; if the current definition changes, the submitter must explicitly adopt it and save before the next submission. Submitted/approved records retain the saved revision, definition, answers and validation evidence in their approval snapshot. Resubmissions after rejection/withdrawal follow current requirements through explicit adoption. Deactivation does not resurrect older definitions. Restoration copies a historical definition into a new draft. Existing records with no custom form remain readable without backfilling fictitious metadata.
+
+This is the expense custom-field validation slice, not a universal workflow/code platform. Branch/custom-field dependent comparisons, file/repeating sections, custom field permissions/defaults and rules that change approvals or postings require separate consuming contracts. Financial permissions, closed-period rules, balancing and segregation of duties are never configurable through this engine.

@@ -1,0 +1,7 @@
+databaseChangeLog:
+  - changeSet:
+      id: 012-workflow-routing
+      author: codex
+      changes:
+        - sql:
+            sql: ALTER TABLE approval_runs ADD COLUMN routing_json LONGTEXT;

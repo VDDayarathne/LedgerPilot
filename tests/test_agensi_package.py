@@ -58,7 +58,7 @@ class PackageTests(unittest.TestCase):
     def test_application_inventory_excludes_live_storage_and_installed_dependencies(self):
         entries = package.candidates()
         self.assertIn("SKILL.md", entries)
-        self.assertIn("assets/ledgerpilot/ledgerpilot-backend/.env.example", entries)
+        self.assertEqual(set(entries), {"SKILL.md", "scripts/invoice_review.py", "templates/invoice-review.json"})
         for name in entries:
             self.assertFalse({"uploads", "backups", "node_modules", ".venv", ".git"}.intersection(Path(name).parts), name)
             self.assertNotEqual(Path(name).name, ".env")

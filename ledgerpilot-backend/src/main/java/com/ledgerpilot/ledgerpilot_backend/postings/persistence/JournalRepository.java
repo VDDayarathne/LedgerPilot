@@ -6,6 +6,7 @@ import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
 import java.util.*;
 public interface JournalRepository extends JpaRepository<Journal,String>{
+    boolean existsByTenantIdAndNumber(String tenant,String number);
     Optional<Journal> findByTenantIdAndId(String tenant,String id);
     Optional<Journal> findByTenantIdAndReversesId(String tenant,String id);
     Optional<Journal> findFirstByTenantIdAndExpenseIdAndKindOrderByGenerationDesc(String tenant,String expense,String kind);

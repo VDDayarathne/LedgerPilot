@@ -10,6 +10,7 @@ public class ApprovalRun extends BaseEntity {
     @Column(nullable=false,updatable=false) private int number;
     @Column(nullable=false,columnDefinition="longtext",updatable=false) private String policyJson;
     @Column(nullable=false,columnDefinition="longtext",updatable=false) private String snapshotJson;
+    @Column(columnDefinition="longtext",updatable=false) private String routingJson;
     @Column(nullable=false,length=30) private String status="SUBMITTED";
     @Column(nullable=false) private int currentStage=1;
 }

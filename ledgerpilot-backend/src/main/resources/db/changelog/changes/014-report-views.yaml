@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: 014-report-views
+      author: codex
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE report_views (id CHAR(36) NOT NULL PRIMARY KEY, tenant_id CHAR(36) NOT NULL, owner_id CHAR(36) NOT NULL, name VARCHAR(100) NOT NULL, kind VARCHAR(16) NOT NULL, end_month VARCHAR(7) NOT NULL, rolling BOOLEAN NOT NULL, chart VARCHAR(16) NOT NULL, widgets VARCHAR(200) NOT NULL, created_at TIMESTAMP(6) NOT NULL, updated_at TIMESTAMP(6) NOT NULL, version BIGINT NOT NULL DEFAULT 0, CONSTRAINT fk_report_view_tenant FOREIGN KEY (tenant_id) REFERENCES tenants(id), CONSTRAINT fk_report_view_owner FOREIGN KEY (owner_id) REFERENCES users(id), CONSTRAINT ck_report_view_kind CHECK (kind IN ('DASHBOARD','REPORT')), CONSTRAINT ck_report_view_chart CHECK (chart IN ('line','area','stacked')));
+              CREATE INDEX idx_report_view_owner ON report_views(tenant_id,owner_id,kind);

@@ -6,6 +6,14 @@ public enum Role {
     OWNER, ADMIN, ACCOUNTANT, APPROVER, EMPLOYEE, VIEWER;
 
     public Set<Permission> permissions() {
+        var result = basePermissions();
+        result.add(Permission.MASTER_READ);
+        result.add(Permission.CONFIG_READ);
+        if (this == OWNER || this == ADMIN) { result.add(Permission.MASTER_MANAGE); result.add(Permission.CONFIG_MANAGE); }
+        return result;
+    }
+
+    private Set<Permission> basePermissions() {
         return switch (this) {
             case OWNER -> {var permissions=EnumSet.allOf(Permission.class);permissions.remove(Permission.JOURNAL_POST);permissions.remove(Permission.RECONCILE);yield permissions;}
             case ADMIN -> EnumSet.of(Permission.TENANT_READ, Permission.TENANT_UPDATE, Permission.MEMBER_READ,

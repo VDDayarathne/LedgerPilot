@@ -64,3 +64,7 @@ All mutations serialize using the tenant lock before the expense lock, favoring 
 ## Changed implementation areas
 
 New backend `expenses/{api,application,domain,persistence}`; narrow reviewed-source/account/approver directory ports; expense permissions; changeset 004 and master include; `ExpenseWorkflowIntegrationTests`; deterministic document job fixtures and reminder test configuration. Frontend `pages/Expenses.tsx`, `App.tsx`, `App.css`, and the document-to-expense link. Local synthetic setup script, ADR 0003, and project/API/database/testing progress records describe the release.
+
+## Visual workflow continuation — 2026-12-15
+
+The original fixed-quorum policies remain backward compatible. The [visual workflow/routing extension](VISUAL_APPROVAL_WORKFLOWS.md) adds explicit ANY/ALL modes, bounded policy/stage conditions, shared backend previews and nullable per-attempt routing evidence in migration 012. The single visual workspace replaces the old policy authoring form; existing attempts, assignments and votes remain unchanged. See the continuation report for current contracts and verification.

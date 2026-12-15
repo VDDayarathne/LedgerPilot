@@ -16,7 +16,7 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ErrorBody> api(ApiException ex, HttpServletRequest req) {
-        return ResponseEntity.status(ex.status()).body(new ErrorBody(Instant.now(), ex.status().value(), ex.code(), ex.getMessage(), req.getRequestURI(), Map.of()));
+        return ResponseEntity.status(ex.status()).body(new ErrorBody(Instant.now(), ex.status().value(), ex.code(), ex.getMessage(), req.getRequestURI(), ex.fields()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

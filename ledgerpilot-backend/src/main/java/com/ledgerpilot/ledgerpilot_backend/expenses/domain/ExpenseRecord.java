@@ -23,6 +23,8 @@ public class ExpenseRecord extends BaseEntity {
     @Column(nullable=false,columnDefinition="char(36)") private String categoryId;
     @Column(columnDefinition="char(36)") private String departmentId;
     @Column(nullable=false,columnDefinition="longtext") private String linesJson;
+    @Column(columnDefinition="char(36)") private String formRevisionId;
+    @Column(columnDefinition="longtext") private String customValuesJson;
     @Column(nullable=false,length=30) private String status="DRAFT";
     @Column(columnDefinition="char(36)") private String activeRunId;
     @Column(nullable=false) private int submissions;

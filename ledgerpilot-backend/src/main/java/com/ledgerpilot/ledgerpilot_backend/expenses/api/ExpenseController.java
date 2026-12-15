@@ -19,6 +19,8 @@ public class ExpenseController {
     @PatchMapping("/expense-categories/{id}")public CategoryView categoryState(@PathVariable String id,@Valid @RequestBody SettingState r){return settings.categoryState(id,r);}
     @PostMapping("/expense-departments")public ResponseEntity<DepartmentView> department(@Valid @RequestBody DepartmentCommand r){var d=settings.department(r);return ResponseEntity.created(URI.create("/api/v1/expense-departments/"+d.id())).body(d);}
     @PatchMapping("/expense-departments/{id}")public DepartmentView departmentState(@PathVariable String id,@Valid @RequestBody SettingState r){return settings.departmentState(id,r);}
+    @PostMapping("/expense-policies/preview")public WorkflowContracts.Preview preview(@Valid @RequestBody WorkflowContracts.PreviewCommand r){return settings.preview(r);}
+    @GetMapping("/expenses/{id}/workflow-preview")public WorkflowContracts.Preview workflowPreview(@PathVariable String id){return service.workflowPreview(id);}
     @GetMapping("/expense-policies")public Page<PolicyView> policies(@RequestParam(defaultValue="0")int page,@RequestParam(defaultValue="20")int size){return settings.policies(page,size);}
     @PostMapping("/expense-policies")public ResponseEntity<PolicyView> publish(@Valid @RequestBody PolicyCommand r){var p=settings.publish(r);return ResponseEntity.created(URI.create("/api/v1/expense-policies/"+p.id())).body(p);}
     @PatchMapping("/expense-policies/{id}")public PolicyView policyState(@PathVariable String id,@Valid @RequestBody PolicyState r){return settings.policyState(id,r);}

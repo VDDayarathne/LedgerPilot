@@ -23,6 +23,8 @@ public class Journal extends BaseEntity {
     @Column(columnDefinition="char(36)") private String taxCodeId;
     @Column(columnDefinition="char(36)") private String offsetAccountId;
     @Column(nullable=false,columnDefinition="LONGTEXT") private String mappingJson;
+    @Column(columnDefinition="LONGTEXT") private String mappingRuleJson;
+    @Column(columnDefinition="LONGTEXT") private String numberingJson;
     @Column(nullable=false,columnDefinition="char(36)",updatable=false) private String preparedBy;
     @Column(length=30) private String number;
     @Column(columnDefinition="char(36)") private String postedBy;

@@ -1,0 +1,10 @@
+databaseChangeLog:
+  - changeSet:
+      id: 010-configuration
+      author: codex
+      changes:
+        - sql:
+            splitStatements: true
+            sql: |
+              CREATE TABLE configuration_revisions (id CHAR(36) NOT NULL PRIMARY KEY, tenant_id CHAR(36) NOT NULL, setting_key VARCHAR(60) NOT NULL, scope VARCHAR(20) NOT NULL, owner_key VARCHAR(36) NOT NULL, revision INT NOT NULL, state VARCHAR(20) NOT NULL, setting_value VARCHAR(160) NOT NULL, reason VARCHAR(500) NOT NULL, effective_from DATE NOT NULL, effective_until DATE, actor_id CHAR(36) NOT NULL, published_at TIMESTAMP(6), retired_at TIMESTAMP(6), created_at TIMESTAMP(6) NOT NULL, updated_at TIMESTAMP(6) NOT NULL, version BIGINT NOT NULL DEFAULT 0, CONSTRAINT fk_config_tenant FOREIGN KEY (tenant_id) REFERENCES tenants(id), CONSTRAINT fk_config_actor FOREIGN KEY (actor_id) REFERENCES users(id), CONSTRAINT uk_config_revision UNIQUE (tenant_id,setting_key,scope,owner_key,revision), CONSTRAINT ck_config_scope CHECK ((scope='ORGANIZATION' AND owner_key='') OR (scope='USER' AND LENGTH(owner_key)=36)), CONSTRAINT ck_config_dates CHECK (effective_until IS NULL OR effective_until >= effective_from), CONSTRAINT ck_config_revision CHECK (revision>0), CONSTRAINT ck_config_state CHECK ((state='DRAFT' AND published_at IS NULL AND retired_at IS NULL) OR (state='PUBLISHED' AND published_at IS NOT NULL AND retired_at IS NULL) OR (state='RETIRED' AND published_at IS NOT NULL AND retired_at IS NOT NULL)));
+              CREATE INDEX idx_config_resolution ON configuration_revisions(tenant_id,setting_key,scope,owner_key,effective_from,revision);

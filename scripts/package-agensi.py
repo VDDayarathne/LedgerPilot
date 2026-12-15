@@ -11,34 +11,9 @@ OUTPUT = ROOT / "distribution/ledgerpilot-local-agensi.zip"
 
 
 def candidates():
-    entries = {}
-    for path in SKILL.rglob("*"):
-        if path.is_file() and path.suffix in {".md", ".py", ".txt"} and "__pycache__" not in path.parts:
-            entries[path.relative_to(SKILL).as_posix()] = path
-    trees = ["ledgerpilot-frontend/src", "ledgerpilot-frontend/public", "ledgerpilot-frontend/tests",
-             "ledgerpilot-backend/src", "ledgerpilot-backend/gradle/wrapper",
-             "ledgerpilot-ai-service/ledgerpilot_ocr", "ledgerpilot-ai-service/tests",
-             "ledgerpilot-ai-service/scripts"]
-    allowed = {".java", ".xml", ".yaml", ".yml", ".properties", ".json", ".ts", ".tsx", ".css",
-               ".svg", ".js", ".mjs", ".py", ".png", ".jpg", ".pdf", ".jar"}
-    for tree in trees:
-        for path in (ROOT / tree).rglob("*"):
-            if path.is_file() and path.suffix in allowed and not {"__pycache__", ".pytest_cache"}.intersection(path.parts):
-                entries["assets/ledgerpilot/" + path.relative_to(ROOT).as_posix()] = path
-    files = [".gitignore", "ledgerpilot-frontend/.gitignore", "ledgerpilot-backend/.gitignore",
-             "ledgerpilot-frontend/package.json", "ledgerpilot-frontend/package-lock.json",
-             "ledgerpilot-frontend/index.html", "ledgerpilot-frontend/.oxlintrc.json",
-             "ledgerpilot-frontend/tsconfig.json", "ledgerpilot-frontend/tsconfig.app.json",
-             "ledgerpilot-frontend/tsconfig.node.json", "ledgerpilot-frontend/vite.config.ts",
-             "ledgerpilot-backend/.env.example", "ledgerpilot-backend/build.gradle",
-             "ledgerpilot-backend/settings.gradle", "ledgerpilot-backend/gradlew", "ledgerpilot-backend/gradlew.bat",
-             "ledgerpilot-ai-service/requirements.txt", "ledgerpilot-ai-service/requirements-dev.txt",
-             "ledgerpilot-ai-service/requirements.lock.txt", "scripts/start-backend.ps1",
-             "scripts/start-frontend.ps1", "scripts/start-ocr.ps1", "scripts/tooling.ps1",
-             "docs/api/API_CONVENTIONS.md", "docs/workflows/ACCOUNTING_RULES.md", "docs/workflows/AI_PIPELINE.md"]
-    for name in files:
-        entries["assets/ledgerpilot/" + name] = ROOT / name
-    return entries
+    # Explicit text-only skill inventory. Application trees and compiled files never enter it.
+    names = ["SKILL.md", "scripts/invoice_review.py", "templates/invoice-review.json"]
+    return {name: SKILL / name for name in names}
 
 
 def private_values():
@@ -64,7 +39,10 @@ def build():
             raise ValueError("Disallowed package path: " + name)
         if path.name.startswith(".env") and path.name != ".env.example":
             raise ValueError("Private configuration path rejected")
+        if path.suffix.lower() not in {".md", ".py", ".json"}:
+            raise ValueError("Only reviewable skill text is permitted: " + name)
         data = path.read_bytes()
+        data.decode("utf-8")
         if any(value in data for value in secrets) or re.search(rb"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----", data):
             raise ValueError("Private material rejected in " + name)
         blobs[name] = data
@@ -75,7 +53,7 @@ def build():
     # Write only after every candidate has passed the checks.
     with zipfile.ZipFile(OUTPUT, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for name, data in blobs.items():
-            info = zipfile.ZipInfo(name, date_time=(2026, 12, 14, 0, 0, 0))
+            info = zipfile.ZipInfo(name, date_time=(2026, 12, 15, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             archive.writestr(info, data)
     with zipfile.ZipFile(OUTPUT) as archive:

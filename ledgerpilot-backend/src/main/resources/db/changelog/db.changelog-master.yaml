@@ -15,3 +15,15 @@ databaseChangeLog:
       file: db/changelog/changes/007-security-readiness.yaml
   - include:
       file: db/changelog/changes/008-security-boolean-alignment.yaml
+  - include:
+      file: db/changelog/changes/009-master-data.yaml
+  - include:
+      file: db/changelog/changes/010-configuration.yaml
+  - include:
+      file: db/changelog/changes/011-expense-forms.yaml
+  - include:
+      file: db/changelog/changes/012-workflow-routing.yaml
+  - include:
+      file: db/changelog/changes/013-financial-configuration.yaml
+  - include:
+      file: db/changelog/changes/014-report-views.yaml

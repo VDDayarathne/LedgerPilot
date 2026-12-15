@@ -4,5 +4,5 @@ import { errorMessage } from '../../api/client'
 export function useAsyncTask(){
  const lock=useRef(false),[busy,setBusy]=useState(false),[error,setError]=useState('')
  const run=async(task:()=>Promise<void>)=>{if(lock.current)return;lock.current=true;setBusy(true);setError('');try{await task()}catch(e){setError(errorMessage(e))}finally{lock.current=false;setBusy(false)}}
- return {busy,error,run}
+ return {busy,error,run,clearError:()=>setError('')}
 }

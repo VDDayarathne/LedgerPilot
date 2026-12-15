@@ -1,0 +1,13 @@
+databaseChangeLog:
+  - changeSet:
+      id: 009-master-data
+      author: codex
+      changes:
+        - sql:
+            splitStatements: true
+            sql: |
+              CREATE TABLE master_records (id CHAR(36) NOT NULL PRIMARY KEY, tenant_id CHAR(36) NOT NULL, kind VARCHAR(30) NOT NULL, code VARCHAR(32) NOT NULL, name VARCHAR(160) NOT NULL, description VARCHAR(500) NOT NULL, branch_id CHAR(36), payment_days INT, valid_from DATE, valid_until DATE, active BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMP(6) NOT NULL, updated_at TIMESTAMP(6) NOT NULL, version BIGINT NOT NULL DEFAULT 0, CONSTRAINT fk_master_tenant FOREIGN KEY (tenant_id) REFERENCES tenants(id), CONSTRAINT uk_master_code UNIQUE (tenant_id, kind, code), CONSTRAINT uk_master_tenant_id UNIQUE (tenant_id,id), CONSTRAINT fk_master_branch FOREIGN KEY (tenant_id,branch_id) REFERENCES master_records(tenant_id,id), CONSTRAINT ck_master_kind CHECK (kind IN ('BRANCH','COST_CENTER','PROJECT','PAYMENT_TERM','DOCUMENT_TYPE')), CONSTRAINT ck_master_dates CHECK (valid_until IS NULL OR valid_from IS NULL OR valid_until >= valid_from), CONSTRAINT ck_master_payment CHECK ((kind = 'PAYMENT_TERM' AND payment_days IS NOT NULL AND payment_days BETWEEN 0 AND 3650) OR (kind <> 'PAYMENT_TERM' AND payment_days IS NULL)));
+              CREATE INDEX idx_master_list ON master_records(tenant_id,kind,active,code);
+              CREATE INDEX idx_master_branch ON master_records(tenant_id,branch_id,active);
+              CREATE TABLE master_history (id CHAR(36) NOT NULL PRIMARY KEY, tenant_id CHAR(36) NOT NULL, record_id CHAR(36) NOT NULL, actor_id CHAR(36) NOT NULL, action VARCHAR(30) NOT NULL, snapshot TEXT NOT NULL, created_at TIMESTAMP(6) NOT NULL, updated_at TIMESTAMP(6) NOT NULL, version BIGINT NOT NULL DEFAULT 0, CONSTRAINT fk_master_history FOREIGN KEY (tenant_id,record_id) REFERENCES master_records(tenant_id,id), CONSTRAINT fk_master_actor FOREIGN KEY (actor_id) REFERENCES users(id));
+              CREATE INDEX idx_master_history ON master_history(tenant_id,record_id,created_at,id);

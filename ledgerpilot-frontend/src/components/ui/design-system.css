@@ -30,3 +30,22 @@
 @media(max-width:420px){.page .metric-grid strong{font-size:1.1rem}.page .expense-filter{grid-template-columns:1fr}.page .metric-grid article{padding:.65rem}.page .pagination>div{width:100%;justify-content:space-between}.page .ui-table-tools{gap:.6rem}.page .ui-table-tools>.actions{width:100%;justify-content:space-between}}
 .page .ledger-table td small{display:block;margin-top:.3rem;color:var(--muted);font-size:.75rem;line-height:1.5}.summary-disclosure{border:1px solid var(--border);border-radius:8px;margin:1rem 0;background:var(--surface)}.summary-disclosure>summary{cursor:pointer;padding:.85rem 1rem;font-size:.8125rem;font-weight:600}.summary-disclosure>.table-wrap{margin:0;border-width:1px 0 0;border-radius:0}.page .ui-page-header:has(+.lead){margin-bottom:.5rem}
 .page .notice:not([role=alert]):not(.ok):not(.review-ready){background:var(--surface-alt);color:var(--text)}
+.ui-dialog:not(.ui-dialog--drawer){margin:auto}.ui-page-actions{flex-shrink:0;flex-wrap:wrap}@media(max-width:800px){.ui-page-header{flex-direction:column;align-items:stretch}.ui-page-actions{justify-content:flex-start}.ui-page-actions>.ui-button{white-space:nowrap}}
+
+.custom-expense-fields,.form-field-editor{padding:1rem;border:1px solid var(--border);border-radius:8px;margin:1rem 0}.form-field-editor{border:0;margin:0}.custom-expense-field{display:grid;gap:.35rem;margin:1rem 0}.custom-expense-field small{color:var(--muted)}.field-error{color:var(--error);font-size:.85rem}.rule-condition{display:grid;grid-template-columns:1fr 1fr 1.5fr auto;gap:.75rem;align-items:end;margin:1rem 0}.rule-condition>*{min-width:0}@media(max-width:800px){.rule-condition{grid-template-columns:1fr}.custom-expense-fields,.form-field-editor{padding:.75rem}}
+
+.expense-form-builder{max-width:none}.expense-form-builder>fieldset{min-width:0}.custom-expense-field [aria-invalid=true]{border-color:var(--error)}
+
+.workflow-builder-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,350px);gap:2rem;align-items:start}.workflow-builder-layout>*{min-width:0}.workflow-settings,.workflow-test-panel{padding:1rem;border:1px solid var(--border);border-radius:8px;margin:1rem 0;background:var(--surface)}.workflow-test-panel{margin-top:0;display:grid;gap:.85rem}.workflow-diagram>ol,.workflow-preview-stages{list-style:none;padding:0;margin:0}.workflow-node{border:1px solid var(--border);border-left:3px solid var(--primary);border-radius:8px;padding:1rem;background:var(--surface)}.workflow-node-heading{display:flex;align-items:center;flex-wrap:wrap;gap:.75rem}.workflow-node p,.workflow-preview p{font-size:.85rem;line-height:1.65}.workflow-terminal{padding:.75rem;text-align:center;border:1px dashed var(--border);border-radius:8px;font-size:.85rem}.workflow-connector{display:block;text-align:center;color:var(--muted);padding:.5rem}.workflow-preview-stages>li{padding:1rem 0;border-bottom:1px solid var(--border)}.workflow-preview li{overflow-wrap:anywhere}.workflow-builder-layout .rule-condition{grid-template-columns:1fr 1fr}.workflow-builder-layout .rule-condition>.ui-button{justify-self:start}@media(max-width:1100px){.workflow-builder-layout{grid-template-columns:1fr}.workflow-builder-layout .rule-condition{grid-template-columns:1fr}}@media(max-width:600px){.workflow-node,.workflow-settings,.workflow-test-panel{padding:.75rem}}
+.report-preferences{padding:var(--space-5,1.25rem);border:1px solid var(--border);border-radius:var(--radius,12px);margin-bottom:1.25rem;background:var(--surface)}
+.report-saved-toolbar{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+.report-saved-toolbar label{flex:1;min-width:180px}
+.report-preferences summary{cursor:pointer;font-weight:600;padding:.5rem 0}
+.report-customize{border:0;padding:1rem 0 0;min-width:0}
+.report-customize>label{max-width:360px;margin-bottom:1rem}
+.report-widget-editor{list-style:none;margin:1rem 0;padding:0;max-width:640px}
+.report-widget-editor li{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border);padding:10px 0}
+.report-widget-editor li>div{display:flex;gap:6px}
+.report-widget-editor .checkbox-label{margin:0;display:flex;align-items:center;gap:8px}
+.report-widgets{display:flex;flex-direction:column;gap:24px;min-width:0}
+@media(max-width:600px){.report-saved-toolbar{align-items:stretch;flex-direction:column}.report-saved-toolbar label{min-width:0}.report-widget-editor li{font-size:.9rem}.report-preferences{padding:1rem}}

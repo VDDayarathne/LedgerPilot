@@ -23,6 +23,11 @@ public class ApproverDirectory {
                 .filter(m->role==null||m.getRole()==role).filter(m->ids==null||ids.isEmpty()||ids.contains(m.getUser().getId()))
                 .map(m->new Person(m.getUser().getId(),m.getUser().getDisplayName(),m.getRole())).toList();
     }
+    public List<Person> submitters(String tenantId){
+        var members=memberships.findAllByTenantId(tenantId,PageRequest.of(0,201));
+        if(members.getTotalElements()>200)throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"APPROVER_DIRECTORY_LIMIT","This local workflow supports up to 200 organization members.");
+        return members.stream().filter(m->m.getStatus()==MembershipStatus.ACTIVE&&m.getTenant().getStatus()==TenantStatus.ACTIVE&&m.getUser().isEnabled()&&m.getRole().permissions().contains(Permission.EXPENSE_CREATE)).map(m->new Person(m.getUser().getId(),m.getUser().getDisplayName(),m.getRole())).toList();
+    }
     public Optional<Person> person(String tenantId,String userId) {
         return memberships.findByTenantIdAndUserId(tenantId,userId)
                 .filter(m->m.getStatus()==MembershipStatus.ACTIVE&&m.getTenant().getStatus()==TenantStatus.ACTIVE&&m.getUser().isEnabled())
