@@ -23,14 +23,15 @@ import static com.ledgerpilot.ledgerpilot_backend.expenses.application.ExpenseSe
 public class ExpenseService {
     private static final Set<String> EDITABLE=Set.of("DRAFT","REJECTED","CHANGES_REQUESTED");
     private static final Set<String> STATES=Set.of("DRAFT","SUBMITTED","CHANGES_REQUESTED","REJECTED","APPROVED","CANCELLED");
+    private final NotificationAutomation notificationAutomation;
     private final ExpenseForms forms;
     private final ExpenseRepository expenses;private final RunRepository runs;private final TaskRepository tasks;private final VoteRepository votes;
     private final EventRepository events;private final NotificationRepository notifications;private final ExpenseSettings settings;
     private final DocumentService documents;private final LedgerService ledger;private final ApproverDirectory directory;
     private final TenantAccessService access;private final TenantService tenants;private final AuditService audit;private final ObjectMapper json;
     public ExpenseService(ExpenseRepository e,RunRepository r,TaskRepository t,VoteRepository v,EventRepository h,NotificationRepository n,
-            ExpenseForms customForms,ExpenseSettings s,DocumentService d,LedgerService l,ApproverDirectory people,TenantAccessService a,TenantService tenant,AuditService au,ObjectMapper mapper){
-        forms=customForms;expenses=e;runs=r;tasks=t;votes=v;events=h;notifications=n;settings=s;documents=d;ledger=l;directory=people;access=a;tenants=tenant;audit=au;json=mapper;
+            NotificationAutomation automation,ExpenseForms customForms,ExpenseSettings s,DocumentService d,LedgerService l,ApproverDirectory people,TenantAccessService a,TenantService tenant,AuditService au,ObjectMapper mapper){
+        notificationAutomation=automation;forms=customForms;expenses=e;runs=r;tasks=t;votes=v;events=h;notifications=n;settings=s;documents=d;ledger=l;directory=people;access=a;tenants=tenant;audit=au;json=mapper;
     }
     public Page<DocumentService.ReviewedSource> sources(int page,int size){access.context(Permission.EXPENSE_CREATE);return documents.reviewedSources(page,size);}
     public record ApprovedSource(String runId,Snapshot snapshot){}
@@ -47,7 +48,7 @@ public class ExpenseService {
         var c=access.context(Permission.EXPENSE_READ);boolean all=c.permissions().contains(Permission.EXPENSE_READ_ALL);
         Map<String,Long> counts=new TreeMap<>();STATES.forEach(s->counts.put(s,0L));expenses.counts(c.tenantId(),c.actorId(),all).forEach(v->counts.put(v.getStatus(),v.getCount()));
         return new Summary(counts,expenses.totals(c.tenantId(),c.actorId(),all).stream().map(t->new Totals(t.getCurrency(),money(t.getDraft(),t.getCurrency()),money(t.getSubmitted(),t.getCurrency()),money(t.getApproved(),t.getCurrency()))).toList(),
-                notifications.countByTenantIdAndRecipientIdAndReadAtIsNull(c.tenantId(),c.actorId()));
+                notifications.unreadVisible(c.tenantId(),c.actorId(),all));
     }
     public Page<ExpenseView> list(String status,String query,String category,String department,LocalDate fromDate,LocalDate toDate,int page,int size){
         var c=access.context(Permission.EXPENSE_READ);if(!status.isEmpty()&&!STATES.contains(status))throw error(400,"EXPENSE_STATUS_INVALID","Unknown expense status.");
@@ -115,7 +116,7 @@ public class ExpenseService {
         for(int index=0;index<assignments.size();index++)for(var p:assignments.get(index)){
             var t=new ApprovalTask();t.setTenantId(c.tenantId());t.setRunId(run.getId());t.setStage(index+1);t.setAssigneeId(p.userId());t.setAssigneeName(p.name());t.setRequiredRole(spec.stages().get(index).role());
             t.setReminderHours(spec.reminderHours());t.setMaxReminders(spec.maxReminders());if(index==0)t.setNextReminderAt(Instant.now().plusSeconds(spec.reminderHours()*3600L));t=tasks.saveAndFlush(t);
-            if(index==0)notify(e,p.userId(),"An expense is waiting for your approval.","assigned:"+t.getId());
+            if(index==0)notify(e,p.userId(),NotificationContracts.Event.ASSIGNED,"assigned:"+t.getId());
         }
         expenses.flush();record(e,c,"SUBMITTED",command.comment());return view(e,c);
     }
@@ -141,16 +142,16 @@ public class ExpenseService {
         if(votes.existsByTenantIdAndRunIdAndStageAndActorId(c.tenantId(),run.getId(),t.getStage(),c.actorId()))throw error(409,"APPROVAL_ALREADY_VOTED","One person can vote only once per stage.");
         var vote=new ApprovalVote();vote.setTenantId(c.tenantId());vote.setRunId(run.getId());vote.setTaskId(t.getId());vote.setActorId(c.actorId());vote.setActorName(actor.name());vote.setStage(t.getStage());vote.setDecision(command.decision().name());vote.setComment(command.comment());votes.saveAndFlush(vote);
         t.setStatus(command.decision().name());t.setNextReminderAt(null);
-        if(command.decision()!=Decision.APPROVE){String status=command.decision()==Decision.REJECT?"REJECTED":"CHANGES_REQUESTED";closeRun(e,status);e.setStatus(status);notify(e,e.getSubmitterId(),status.equals("REJECTED")?"Your expense was rejected. Read the review comment.":"More information was requested for your expense.","decision:"+vote.getId());}
+        if(command.decision()!=Decision.APPROVE){String status=command.decision()==Decision.REJECT?"REJECTED":"CHANGES_REQUESTED";closeRun(e,status);e.setStatus(status);notify(e,e.getSubmitterId(),NotificationContracts.Event.valueOf(status),"decision:"+vote.getId());}
         else {
             var spec=settings.definition(policyShell(run));
             long approved=votes.countByTenantIdAndRunIdAndStageAndDecision(c.tenantId(),run.getId(),run.getCurrentStage(),"APPROVE");
             if(approved>=spec.stages().get(run.getCurrentStage()-1).requiredVotes()){
                 var all=tasks.findAllByTenantIdAndRunIdOrderByStageAscAssigneeNameAsc(c.tenantId(),run.getId());
                 for(var slot:all)if(slot.getStage()==run.getCurrentStage()&&"PENDING".equals(slot.getStatus())){slot.setStatus("NOT_REQUIRED");slot.setNextReminderAt(null);}
-                if(run.getCurrentStage()==spec.stages().size()){run.setStatus("APPROVED");e.setStatus("APPROVED");notify(e,e.getSubmitterId(),"Your expense completed its approval workflow.","approved:"+run.getId());}
+                if(run.getCurrentStage()==spec.stages().size()){run.setStatus("APPROVED");e.setStatus("APPROVED");notify(e,e.getSubmitterId(),NotificationContracts.Event.APPROVED,"approved:"+run.getId());}
                 else {run.setCurrentStage(run.getCurrentStage()+1);for(var slot:all)if(slot.getStage()==run.getCurrentStage()){
-                    slot.setNextReminderAt(Instant.now().plusSeconds(slot.getReminderHours()*3600L));notify(e,slot.effectiveAssignee(),"An expense reached your approval stage.","assigned:"+slot.getId());
+                    slot.setNextReminderAt(Instant.now().plusSeconds(slot.getReminderHours()*3600L));notify(e,slot.effectiveAssignee(),NotificationContracts.Event.ASSIGNED,"assigned:"+slot.getId());
                 }}
             }
         }
@@ -171,7 +172,7 @@ public class ExpenseService {
             if(target.equals(e.getSubmitterId())||target.equals(c.actorId())||!p.role().permissions().contains(Permission.EXPENSE_APPROVE)||(t.getRequiredRole()!=null&&p.role()!=t.getRequiredRole()))throw error(422,"DELEGATE_INELIGIBLE","Choose another active approver who meets this stage's role requirement.");
             boolean occupied=tasks.findAllByTenantIdAndRunIdOrderByStageAscAssigneeNameAsc(c.tenantId(),run.getId()).stream().anyMatch(other->other.getStage()==t.getStage()&&(target.equals(other.getAssigneeId())||target.equals(other.getDelegateId())));
             if(occupied||votes.existsByTenantIdAndRunIdAndStageAndActorId(c.tenantId(),run.getId(),t.getStage(),target))throw error(422,"DELEGATE_ALREADY_ASSIGNED","A person cannot hold or vote in multiple slots of one stage.");
-            t.setDelegateId(target);t.setDelegateName(p.name());notify(e,target,"An approval slot was delegated to you.","delegated:"+t.getId()+":"+UUID.randomUUID());
+            t.setDelegateId(target);t.setDelegateName(p.name());notify(e,target,NotificationContracts.Event.DELEGATED,"delegated:"+t.getId()+":"+UUID.randomUUID());
         }
         t.setNextReminderAt(Instant.now().plusSeconds(t.getReminderHours()*3600L));e.setActivitySequence(e.getActivitySequence()+1);expenses.flush();record(e,c,target==null?"DELEGATION_REVOKED":"DELEGATED",command.comment());return view(e,c);
     }
@@ -180,8 +181,8 @@ public class ExpenseService {
         return tasks.inbox(c.tenantId(),c.actorId(),page(page,size)).map(t->{var r=runs.findByTenantIdAndId(c.tenantId(),t.getRunId()).orElseThrow();var e=expenses.findByTenantIdAndId(c.tenantId(),r.getExpenseId()).orElseThrow();var spec=settings.definition(policyShell(r));
             return new ApprovalItem(t.getId(),e.getId(),reference(e),e.getMerchant(),e.getSubmitterName(),e.getCurrency(),money(e.getTotal(),e.getCurrency()),t.getStage(),spec.stages().get(t.getStage()-1).name(),t.getCreatedAt());});
     }
-    public Page<NotificationView> notifications(int page,int size){var c=access.context(Permission.EXPENSE_READ);return notifications.findAllByTenantIdAndRecipientIdOrderByCreatedAtDesc(c.tenantId(),c.actorId(),page(page,size)).map(n->new NotificationView(n.getId(),n.getExpenseId(),n.getMessage(),n.getReadAt()!=null,n.getCreatedAt()));}
-    @Transactional public void readNotification(String id){var c=access.context(Permission.EXPENSE_READ);var n=notifications.findByTenantIdAndRecipientIdAndId(c.tenantId(),c.actorId(),id).orElseThrow(()->notFound());if(n.getReadAt()==null)n.setReadAt(Instant.now());}
+    public Page<NotificationView> notifications(int page,int size){var c=access.context(Permission.EXPENSE_READ);return notifications.visible(c.tenantId(),c.actorId(),c.permissions().contains(Permission.EXPENSE_READ_ALL),page(page,size)).map(n->new NotificationView(n.getId(),n.getExpenseId(),n.getMessage(),n.getReadAt()!=null,n.getCreatedAt(),n.getEventType(),n.getTemplateRevisionId()));}
+    @Transactional(isolation=Isolation.READ_COMMITTED) public void readNotification(String id){var c=tenants.lockForOperation(Permission.EXPENSE_READ);var n=notifications.findByTenantIdAndRecipientIdAndId(c.tenantId(),c.actorId(),id).orElseThrow(()->notFound());visible(c,n.getExpenseId(),false);if(n.getReadAt()==null)n.setReadAt(Instant.now());}
 
     private void apply(ExpenseRecord e,DraftFields r,TenantAccessService.Context c){
         e.setDescription(r.description());e.setProject(blank(r.project()));e.setCategoryId(r.categoryId());e.setDepartmentId(blank(r.departmentId()));validateDimensions(e,c);
@@ -217,7 +218,7 @@ public class ExpenseService {
     private void closeRun(ExpenseRecord e,String status){var r=runs.findByTenantIdAndId(e.getTenantId(),e.getActiveRunId()).orElseThrow();r.setStatus(status);for(var t:tasks.findAllByTenantIdAndRunIdOrderByStageAscAssigneeNameAsc(e.getTenantId(),r.getId()))if("PENDING".equals(t.getStatus())){t.setStatus("CANCELLED");t.setNextReminderAt(null);}}
     private Snapshot snapshot(ExpenseRecord e){var category=settings.category(e.getTenantId(),e.getCategoryId());var department=e.getDepartmentId()==null?null:settings.department(e.getTenantId(),e.getDepartmentId());return new Snapshot(e.getId(),e.getDocumentId(),e.getReviewId(),e.getSourceHash(),e.getSubmitterId(),e.getMerchant(),e.getExpenseDate(),e.getCurrency(),money(e.getSubtotal(),e.getCurrency()),money(e.getTax(),e.getCurrency()),money(e.getTotal(),e.getCurrency()),e.getDescription(),e.getProject(),category.getId(),category.getCode(),category.getName(),category.getAccountId(),e.getDepartmentId(),department==null?null:department.getName(),lines(e),customEvidence(e,true,false));}
     private void record(ExpenseRecord e,TenantAccessService.Context c,String action,String comment){var h=new ExpenseEvent();h.setTenantId(c.tenantId());h.setExpenseId(e.getId());h.setActorId(c.actorId());h.setActorName(person(c).name());h.setAction(action);h.setComment(comment);h.setSnapshotJson(json.writeValueAsString(snapshot(e)));events.save(h);audit.record(c.tenantId(),c.actorId(),"EXPENSE_"+action,"EXPENSE",e.getId(),"status="+e.getStatus()+";submission="+e.getSubmissions());}
-    private void notify(ExpenseRecord e,String user,String message,String key){if(notifications.existsByTenantIdAndDedupeKey(e.getTenantId(),key))return;var n=new ExpenseNotification();n.setTenantId(e.getTenantId());n.setExpenseId(e.getId());n.setRecipientId(user);n.setMessage(message);n.setDedupeKey(key);notifications.save(n);}
+    private void notify(ExpenseRecord e,String user,NotificationContracts.Event event,String key){notificationAutomation.emit(e,user,event,key);}
     private ExpenseView view(ExpenseRecord e,TenantAccessService.Context c){var category=settings.category(e.getTenantId(),e.getCategoryId());var department=e.getDepartmentId()==null?null:settings.department(e.getTenantId(),e.getDepartmentId());boolean own=c.actorId().equals(e.getSubmitterId())&&c.permissions().contains(Permission.EXPENSE_CREATE);return new ExpenseView(e.getId(),reference(e),e.getSubmitterId(),e.getSubmitterName(),e.getDocumentId(),e.getReviewId(),e.getMerchant(),e.getExpenseDate(),e.getCurrency(),money(e.getSubtotal(),e.getCurrency()),money(e.getTax(),e.getCurrency()),money(e.getTotal(),e.getCurrency()),e.getDescription(),e.getProject(),e.getCategoryId(),category.getName(),e.getDepartmentId(),department==null?null:department.getName(),lines(e),e.getStatus(),e.getSubmissions(),e.getActiveRunId(),expenses.conflictingSource(e.getTenantId(),e.getSourceHash(),e.getId()),own&&EDITABLE.contains(e.getStatus()),own&&e.getStatus().equals("DRAFT"),own&&(EDITABLE.contains(e.getStatus())||e.getStatus().equals("SUBMITTED")),e.getVersion(),e.getCreatedAt(),customEvidence(e,false,false));}
     private String reference(ExpenseRecord e){return "EXP-"+e.getId().substring(0,8).toUpperCase(Locale.ROOT);}
     private String money(BigDecimal value,String currency){return new Money(value,currency).amount().toPlainString();}

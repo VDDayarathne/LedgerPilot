@@ -58,7 +58,7 @@ public final class ExpenseContracts {
     public record HistoryView(String id,String actorId,String actorName,String action,String comment,JsonNode snapshot,Instant createdAt){}
     public record Detail(ExpenseView expense,List<RunView> runs,List<HistoryView> history){}
     public record ApprovalItem(String taskId,String expenseId,String reference,String merchant,String submitterName,String currency,String total,int stage,String stageName,Instant assignedAt){}
-    public record NotificationView(String id,String expenseId,String message,boolean read,Instant createdAt){}
+    public record NotificationView(String id,String expenseId,String message,boolean read,Instant createdAt,String eventType,String templateRevisionId){}
     public record Totals(String currency,String draft,String submitted,String approved){}
     public record Summary(Map<String,Long> counts,List<Totals> totals,long unreadNotifications){}
 }

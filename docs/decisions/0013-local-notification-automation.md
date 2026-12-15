@@ -1,0 +1,13 @@
+# ADR 0013 — Typed local notification templates over existing expense events
+
+Accepted locally, 2026-12-15.
+
+Extend the existing expenses capability and private notification inbox. Supported triggers are approval assignment/delegation, expense approval/rejection/request for changes and due approval reminders. Each trigger has one effective tenant-specific immutable template revision; absent configuration retains a system default. A publication includes a plain-text body, enabled flag and optional bounded conditions using the existing expense rule engine. No arbitrary scripts, expressions, recipients, URLs as delivery destinations, new channels or financial actions.
+
+Existing EXPENSE_CONFIGURE authority (owner/accountant) controls publication, real-expense preview and delivery history. ADMIN has no implicit expense access. Own inbox and read acknowledgements require current EXPENSE_READ plus access to the associated expense; downgrade/removal also removes visibility of older notifications and unread counts. Recipient selection comes from the actual workflow and current active membership, never template input. Templates cannot grant or execute approvals/postings/payments.
+
+Render only allowlisted placeholders from authoritative expense values with exact currency formatting. Validate worst-case rendered length before publication. Store the final message and template ID on delivery; later publications never rewrite it. Record an immutable, tenant-scoped deduplicated dispatch outcome, including suppression, in the same transaction as the event. Suppressed events are not replayed after later configuration changes. There is no external delivery requiring a broker or remote outbox worker for this local slice.
+
+Reminder timing/attempt limits remain the existing submission-time policy snapshot. Each candidate now runs in a separate transaction with tenant-first/task-second locking, rechecks active run/stage/assignee/role and commits notification, dispatch and reminder counter together. Disabled/mismatching rules consume one policy-bounded reminder opportunity; inactive recipients/tenants are deferred without disclosure. Current template revision is selected at delivery time; existing approval policy/routing/vote snapshots remain unchanged.
+
+Append-only migration 015 adds notification_templates, notification_dispatches, expands message storage to 1,000 characters and adds nullable provenance fields. Legacy rows are neither deleted nor rewritten. Restoring defaults/earlier templates is an explicit new publication. Email/SMS/push, arbitrary scheduling, external tools, webhooks, cross-domain workflow engines, paid services and deployment are deferred.

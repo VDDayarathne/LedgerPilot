@@ -72,6 +72,12 @@ public class TenantService {
         return context;
     }
 
+    /** Internal background-job port. Never exposed as an HTTP authorization bypass. */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public boolean lockForBackgroundOperation(String tenantId) {
+        return tenants.lockById(tenantId).filter(t -> t.getStatus() == TenantStatus.ACTIVE).isPresent();
+    }
+
     @Transactional
     public Tenant update(String name, String country, short fiscalMonth) {
         Membership actor = access.require(Permission.TENANT_UPDATE);

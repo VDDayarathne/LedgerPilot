@@ -38,3 +38,7 @@ Implemented actual journal/reversal numbering formats with the existing monotoni
 ## Personal dashboards/reports continuation — 2026-12-15
 
 The posted-activity slice now persists private dashboard layouts and named report definitions with typed widget/date/style configuration, exact consistent backend snapshots, CSV and journal drill-downs. Existing JOURNAL_READ and historical financial content are preserved. See [contracts and evidence](CUSTOM_DASHBOARDS_SAVED_REPORTS.md), ADR0012. Shared dashboards, global search, statement domain contracts and scheduled reports remain future increments.
+
+## Local notification automation continuation — 2026-12-15
+
+The first template/automation consumer is implemented for existing expense events and private in-app delivery: immutable templates, bounded conditions, authorized real-expense previews, deduplicated outcomes and unchanged workflow-owned recipients. Existing approval snapshots, reminder cadence and posted financial history are preserved. See [implementation and evidence](LOCAL_NOTIFICATION_AUTOMATION.md), ADR0013. Cross-domain actions, scheduled external delivery and other remaining programme phases stay separate.

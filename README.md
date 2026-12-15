@@ -100,3 +100,5 @@ Owners/accountants can now open **Expense settings → Configure expense forms &
 **Journals & posting → Numbering & account mappings** adds versioned journal formats and typed mapping rules. The existing counter continues; posted journals retain their numbers and saved settings. Prepare/edit a draft to preview and explicitly apply a mapping rule. [Usage, migration 013 and verification](docs/FINANCIAL_CONFIGURATION.md).
 
 **Financial activity → Customize dashboard and save reports** now saves personal widget layouts, chart styles and fixed/current-month report dates. Saved views rerun exact tenant-authorized posted data; complete CSV and journal drill-downs remain available. [Migration 014, contracts and verification](docs/CUSTOM_DASHBOARDS_SAVED_REPORTS.md).
+
+**Expense settings → Configure notifications & automation** adds versioned plain-text in-app templates, exact conditional delivery, real-expense previews and dispatch history. Existing workflow recipients, policy reminder limits and tenant permissions remain authoritative. [Migration015, contracts, tests and remaining scope](docs/LOCAL_NOTIFICATION_AUTOMATION.md).
